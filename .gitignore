@@ -1,0 +1,16 @@
+# Secrets: never commit these
+.env
+*.env
+!.env.example
+*.key
+*.pem
+
+# Live-trading records stay on your own server
+state/*live*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+instruments.csv

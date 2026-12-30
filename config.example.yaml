@@ -1,0 +1,81 @@
+# ETF bot settings. Copy this file to config.yaml and edit it. Amounts are in rupees.
+# Secrets (Groww keys, Telegram token) go in .env, never in this file.
+
+# Real orders need BOTH this set to true AND the --live flag on the command line.
+live_trading_enabled: false
+
+# Where prices come from:
+#   yahoo = free daily prices from Yahoo Finance (works with Groww's free API plan)
+#   csv   = your own files in csv_folder (SYMBOL.csv with columns date,close), for offline testing
+price_source: yahoo
+csv_folder: data/prices
+state_folder: state
+
+# The ETFs the bot manages, with target weights that add up to 1.0.
+# THESE ARE EXAMPLES ONLY, NOT RECOMMENDATIONS. Replace them with your own choice.
+# symbol = NSE symbol as shown in Groww. yahoo = same symbol + ".NS".
+# role: equity (trend filter and dip rule apply), gold, or safe (receives money the trend filter holds back).
+etfs:
+  - symbol: NIFTYBEES
+    yahoo: NIFTYBEES.NS
+    weight: 0.50
+    role: equity
+  - symbol: JUNIORBEES
+    yahoo: JUNIORBEES.NS
+    weight: 0.20
+    role: equity
+  - symbol: GOLDBEES
+    yahoo: GOLDBEES.NS
+    weight: 0.20
+    role: gold
+  - symbol: LIQUIDBEES
+    yahoo: LIQUIDBEES.NS
+    weight: 0.10
+    role: safe
+
+# 1. Monthly SIP: invested on the first trading-day run on or after day_of_month.
+#    Money goes to the ETFs furthest below target weight (rebalancing by buying only).
+sip:
+  enabled: true
+  amount: 10000
+  day_of_month: 5
+
+# 2. Trend filter: an equity ETF below its ma_days average gets no SIP money that month;
+#    its share goes to the 'safe' ETF(s), or stays as cash if you have none.
+trend_filter:
+  enabled: true
+  ma_days: 200
+
+# 3. Dip top-up: extra buy when an equity ETF is dip_pct below its ma_days average
+#    (only while it is still above the trend-filter average).
+dip_topup:
+  enabled: true
+  ma_days: 50
+  dip_pct: 5
+  amount: 5000
+  max_per_month: 2
+  min_gap_days: 7
+
+# 4. Rebalance by selling: OFF by default because selling creates capital gains tax.
+#    If true, on SIP day ETFs more than band_pct above target weight are partly sold.
+rebalance:
+  allow_sell: false
+  band_pct: 5
+
+# Safety limits applied to every run.
+risk:
+  max_order_value: 25000     # largest single order
+  max_daily_spend: 30000     # most the bot may spend in one day
+  min_cash_reserve: 0        # cash the bot must leave untouched in your Groww balance
+  limit_buffer_pct: 0.3      # buy limit = last price + 0.3% (sell limit = last price - 0.3%)
+  max_price_jump_pct: 8      # skip an ETF that moved more than this since the last close (data error / circuit)
+  max_orders_per_run: 8
+
+# Paper mode (pretend money).
+paper:
+  starting_cash: 100000
+  cost_pct: 0.1              # approximate brokerage + charges per trade
+
+# Run summary to your phone via Telegram (needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env).
+alerts:
+  telegram: false

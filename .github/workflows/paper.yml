@@ -1,0 +1,56 @@
+# Runs the bot in PAPER mode (pretend money) every weekday at 10:30 IST and saves the results
+# back into this repository. It never places real orders: there are no Groww keys here, and
+# GitHub's machines have no fixed IP, so Groww would refuse orders from them anyway.
+name: ETF bot (paper)
+
+on:
+  schedule:
+    - cron: "0 5 * * 1-5"   # 05:00 UTC = 10:30 IST, Monday-Friday (GitHub may start it a few minutes late)
+  workflow_dispatch: {}      # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write            # needed to save state/ back into the repository
+
+concurrency:
+  group: etf-bot-paper
+  cancel-in-progress: false
+
+jobs:
+  paper-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Paper run
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          run_out="$(python -m etfbot run)"
+          status_out="$(python -m etfbot status || true)"
+          echo "$run_out"; echo; echo "$status_out"
+          {
+            echo '### Today'; echo '```'; echo "$run_out"; echo '```'
+            echo '### Paper portfolio'; echo '```'; echo "$status_out"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save results
+        run: |
+          git config user.name "etf-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Paper run $(TZ=Asia/Kolkata date +%F)"
+            git push
+          fi
