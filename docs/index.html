@@ -133,6 +133,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pos { color: var(--gain); }
 .neg { color: var(--loss); }
 
+/* traded-by-date strip */
+.tradedays { margin-top: 20px; }
+.tradedays td { vertical-align: top; }
+.tradedays .when { white-space: nowrap; font-weight: 650; }
+.tradedays .when span { display: block; font-weight: 400; color: var(--ink-3); font-size: 12.5px; }
+.tchip { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 8px; border-radius: 6px; background: var(--rule-2); margin: 2px 6px 2px 0; font-size: 13px; white-space: nowrap; }
+.tchip.sell { background: #fde8e7; }
+.tchip.fail { text-decoration: line-through; color: var(--ink-3); }
+@media (prefers-color-scheme: dark) { .tchip.sell { background: #3b1d1c; } }
+.why { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--rule); margin: 2px 4px 2px 0; white-space: nowrap; }
+.why.dip { border-color: var(--series-1); color: var(--series-1); }
+.why.rebalance { border-color: var(--loss); color: var(--loss); }
+
 /* layout */
 .grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
 .panel { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 20px 22px; box-shadow: var(--shadow); min-width: 0; }
@@ -259,6 +272,17 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
   .row { grid-template-columns: 1fr 120px; }
   .actions .btn { flex: 1 1 auto; justify-content: center; }
 }
+@media (max-width: 640px) {
+  .tradedays thead { display: none; }
+  .tradedays tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "when amt" "chips chips" "whys res"; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule-2); }
+  .tradedays tr:last-child { border-bottom: 0; }
+  .tradedays td { padding: 0; border: 0; }
+  .tradedays .when { grid-area: when; }
+  .tradedays .amt { grid-area: amt; }
+  .tradedays .chips { grid-area: chips; }
+  .tradedays .whys { grid-area: whys; }
+  .tradedays .res { grid-area: res; text-align: right; align-self: center; }
+}
 @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
 </style>
 </head>
@@ -298,6 +322,12 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       </div>
     </div>
     <div class="ledger" id="ledger"></div>
+  </section>
+
+  <section class="panel tradedays" aria-labelledby="tdTitle">
+    <div class="panel-head"><h2 id="tdTitle">What the bot traded</h2><p id="tdTotals"></p></div>
+    <div class="scroll"><table id="tradeDays"></table></div>
+    <div style="margin-top:10px"><button class="linkbtn" id="seeAllTrades">See every trade</button></div>
   </section>
 
   <div class="grid">
@@ -511,6 +541,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     renderPlan(d);
     renderRules(d.settings || {});
     renderWatch(d.analysis || []);
+    renderTradeDays(d.trades || []);
     renderTrades(d.trades || []);
     renderRuns(d.runs || []);
     $("dlTrades").href = `https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/${BRANCH}/state/trades_${d.mode || "paper"}.csv`;
@@ -719,6 +750,36 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       ))));
   }
 
+  const isFailed = (r) => /REJECT|FAIL|ERROR|CANCEL/i.test(String(r.status || ""));
+  function renderTradeDays(rows) {
+    const real = rows.filter((r) => !String(r.status || "").toLowerCase().startsWith("update"));
+    const t = $("tradeDays");
+    if (!real.length) { t.replaceChildren(el("tr", {}, el("td", { class: "empty" }, "No trades yet. The first SIP will show up here."))); $("tdTotals").textContent = ""; return; }
+    const groups = new Map();
+    for (const r of real) { if (!groups.has(r.date)) groups.set(r.date, []); groups.get(r.date).push(r); }
+    const dates = [...groups.keys()].sort().reverse();
+    const ok = (list) => list.filter((r) => !isFailed(r));
+    const spent = (list) => ok(list).reduce((a, r) => a + (r.side === "BUY" ? +r.value : -(+r.value)), 0);
+    const month = (DATA.generated_at || new Date().toISOString()).slice(0, 7);
+    const mDates = dates.filter((d) => d.startsWith(month));
+    const mSpent = mDates.reduce((a, d) => a + spent(groups.get(d)), 0);
+    const allSpent = dates.reduce((a, d) => a + spent(groups.get(d)), 0);
+    $("tdTotals").textContent = `This month ${inr(mSpent)} on ${mDates.length} day${mDates.length === 1 ? "" : "s"}. In total ${inr(allSpent)} on ${dates.length} day${dates.length === 1 ? "" : "s"}.`;
+    t.replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", {}, "Date"), el("th", {}, "What it bought or sold"), el("th", { class: "num" }, "Amount"), el("th", {}, "Why"), el("th", {}, "Result"))),
+      el("tbody", {}, dates.slice(0, 6).map((d) => {
+        const list = groups.get(d);
+        const fails = list.filter(isFailed).length;
+        const reasons = [...new Set(list.flatMap((r) => String(r.reason || "").split(" + ")).map((x) => x.startsWith("dip") ? "Dip top-up" : x === "SIP" ? "SIP" : x === "rebalance" ? "Rebalance" : x === "test" ? "Test order" : x).filter(Boolean))];
+        return el("tr", {},
+          el("td", { class: "when" }, fmtDate(d, { day: "numeric", month: "short", year: "numeric" }), el("span", {}, new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long" }))),
+          el("td", { class: "chips" }, list.map((r) => el("span", { class: "tchip" + (r.side === "SELL" ? " sell" : "") + (isFailed(r) ? " fail" : ""), title: `${r.side === "BUY" ? "Bought" : "Sold"} ${r.qty} ${r.symbol} at ${inr(+r.limit_price, 2)} · ${r.status}` },
+            el("b", {}, r.symbol), `${r.side === "SELL" ? "−" : ""}${r.qty} × ${inr(+r.limit_price, 2)}`))),
+          el("td", { class: "num amt" }, el("b", {}, inr(Math.abs(spent(list)))), el("div", { class: "role" }, `${list.length} order${list.length === 1 ? "" : "s"}`)),
+          el("td", { class: "whys" }, reasons.map((x) => el("span", { class: "why" + (x === "Dip top-up" ? " dip" : x === "Rebalance" ? " rebalance" : "") }, x))),
+          el("td", { class: "res nowrap " + (fails ? "neg" : "") }, fails ? `✕ ${fails} failed` : (DATA.mode === "live" ? "✓ Sent" : "✓ Filled (paper)")));
+      })));
+  }
   function renderTrades(rows) {
     const t = $("trades");
     const real = rows.filter((r) => !String(r.status || "").toLowerCase().startsWith("update"));
@@ -972,6 +1033,10 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     document.querySelectorAll(".tabs [role=tab]").forEach((x) => x.setAttribute("aria-selected", x === b ? "true" : "false"));
     $("tab-trades").hidden = b.dataset.tab !== "trades"; $("tab-runs").hidden = b.dataset.tab !== "runs";
   }));
+  $("seeAllTrades").addEventListener("click", () => {
+    document.querySelector('.tabs [data-tab="trades"]').click();
+    $("tab-trades").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  });
   $("toggleTable").addEventListener("click", (e) => { const t = $("chartTable"); t.hidden = !t.hidden; e.target.textContent = t.hidden ? "Show as table" : "Hide table"; e.target.setAttribute("aria-expanded", String(!t.hidden)); });
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => DATA && renderChart(DATA.series || {}), 150); });
   refresh();
