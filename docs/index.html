@@ -147,7 +147,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .why.rebalance { border-color: var(--loss); color: var(--loss); }
 
 /* market watch + smart trading */
-#watchPanel, #smartPanel { margin-top: 20px; }
+#watchPanel, #smartPanel, #sellPanel { margin-top: 20px; }
+.sstat { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.sstat.go { background: var(--accent-soft); color: var(--gain); }
+.sstat.near { background: var(--warn-bg); color: var(--warn-ink); }
+.sstat.wait { background: var(--rule-2); color: var(--ink-2); }
 .rk { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
 .rk.Low { background: var(--accent-soft); color: var(--accent); }
 .rk.Medium { background: var(--warn-bg); color: var(--warn-ink); }
@@ -457,6 +461,12 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     <div class="scroll"><table class="rtable" id="repTable"></table></div>
   </section>
 
+  <section class="panel" id="sellPanel" aria-labelledby="sellTitle" hidden>
+    <div class="panel-head"><h2 id="sellTitle">Profit if sold: when it's worth selling</h2><p id="sellNote"></p></div>
+    <div class="scroll"><table id="sellTable"></table></div>
+    <p class="rnote" id="sellFoot"></p>
+  </section>
+
   <section class="panel" id="watchPanel" aria-labelledby="watchTitle" hidden>
     <div class="panel-head"><h2 id="watchTitle">Today's market watch</h2><p id="watchTime"></p></div>
     <div class="wstat" id="watchStat"></div>
@@ -744,6 +754,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
 
     renderTape(d);
     renderReport(d);
+    renderSell(d);
     renderWatchToday(d.watch, d);
     renderSmart(d.timing, d);
     renderChart(d.series || {});
@@ -1011,6 +1022,36 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
           el("div", { class: "signal" }, a.signal + (a.role === "equity" && a.dip_trigger_price ? ` (trigger ${inr(a.dip_trigger_price, 2)})` : ""))),
         el("td", {}, spark(a))
       ))));
+  }
+
+  function renderSell(d) {
+    const panel = $("sellPanel");
+    const rows = (d.holdings || []).filter((r) => r.units > 0 && r.if_sold_net != null);
+    if (!rows.length) { panel.hidden = true; return; }
+    panel.hidden = false;
+    rows.sort((a, b) => (b.if_sold_net_pct - a.if_sold_net_pct) || (b.if_sold_net - a.if_sold_net));
+    const ref = rows[0].worth_pct ?? d.settings?.trading?.take_profit_pct ?? 5;
+    const pf = d.profits || {};
+    $("sellNote").textContent = `Sorted by profit after charges and tax, highest first`;
+    const status = (r) => r.worth_now ? el("span", { class: "sstat go" }, "✓ Worth selling now")
+      : r.if_sold_net >= 0 ? el("span", { class: "sstat near" }, `In profit · ${r.worth_to_pct?.toFixed(1)}% to go`)
+      : el("span", { class: "sstat wait" }, `Below break-even · ${r.breakeven_to_pct?.toFixed(1)}% to go`);
+    $("sellTable").replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", { class: "num" }, "#"), el("th", {}, "ETF"), el("th", { class: "num" }, "Current value"),
+        el("th", { class: "num" }, "If sold now, you keep"), el("th", { class: "num" }, "Charges + tax"),
+        el("th", { class: "num" }, "Breaks even at"), el("th", { class: "num" }, `Worth selling at (${ref}% after costs)`), el("th", {}, "Status"))),
+      el("tbody", {}, rows.map((r, i) => el("tr", {},
+        el("td", { class: "num sym" }, i + 1),
+        el("td", {}, el("div", { class: "sym" }, r.symbol), el("div", { class: "role" }, `${r.units} unit${r.units === 1 ? "" : "s"} · LTP ${inr(r.price, 2)}`)),
+        el("td", { class: "num" }, inr(r.value)),
+        el("td", { class: "num " + signCls(r.if_sold_net) }, el("b", {}, money(r.if_sold_net, true)), el("div", { class: "role" }, pctS(r.if_sold_net_pct))),
+        el("td", { class: "num" }, inr((r.if_sold_charges || 0) + (r.if_sold_tax || 0), 0), el("div", { class: "role" }, `${inr(r.if_sold_charges, 0)} + ≈${inr(r.if_sold_tax, 0)} tax`)),
+        el("td", { class: "num" }, r.breakeven_price ? inr(r.breakeven_price, 2) : "–", r.breakeven_to_pct != null ? el("div", { class: "role" }, `${r.breakeven_to_pct > 0 ? "+" : ""}${r.breakeven_to_pct.toFixed(1)}%`) : null),
+        el("td", { class: "num" }, r.worth_price ? inr(r.worth_price, 2) : "–", r.worth_to_pct != null ? el("div", { class: "role" }, `${r.worth_to_pct > 0 ? "+" : ""}${r.worth_to_pct.toFixed(1)}%`) : null),
+        el("td", {}, status(r))))));
+    $("sellFoot").textContent = (pf.auto && !pf.target)
+      ? `Auto mode: the bot keeps holding, because over the last 10 years holding beat every profit target after charges and tax. "Worth selling" shows the price at which a sale would leave ${ref}% profit after costs, if you chose to sell.`
+      : pf.target ? `The bot sells automatically once a holding reaches ${pf.target}% profit after charges and tax.` : "";
   }
 
   function renderWatchToday(w, d) {

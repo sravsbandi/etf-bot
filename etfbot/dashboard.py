@@ -153,6 +153,18 @@ def profit_view(cfg: Config, rows: list, trades: list, state, today: date) -> di
         chk = position_check(cfg, r["symbol"], int(r["units"]), float(r["price"]), trades, today, state,
                              tc.get(r["symbol"], "equity"), r.get("avg_price") or None, target)
         applies = bool(target) and rl.get(r["symbol"]) not in cfg.trading.take_profit_skip_roles
+        # "worth selling" reference: your take-profit % (even in Auto, to show when a sale would pay off), and break-even
+        from .charges import fy_of, lots_from_trades, price_for_net_profit
+        lots = lots_from_trades(trades, r["symbol"])
+        used = state.ltcg_used.get(fy_of(today), 0.0)
+        ref = cfg.trading.take_profit_pct
+        args = (int(r["units"]), lots, today, tc.get(r["symbol"], "equity"), cfg.charges, cfg.tax, used, r.get("avg_price") or None)
+        worth = price_for_net_profit(ref, *args, guess=float(r["price"]))
+        even = price_for_net_profit(0.0, *args, guess=float(r["price"]))
+        p_now = float(r["price"])
+        r.update({"worth_pct": ref, "worth_price": worth, "worth_to_pct": round((worth / p_now - 1) * 100, 2) if worth else None,
+                  "breakeven_price": even, "breakeven_to_pct": round((even / p_now - 1) * 100, 2) if even else None,
+                  "worth_now": chk["net_pct"] >= ref})
         r.update({"if_sold_net": chk["net_profit"], "if_sold_net_pct": chk["net_pct"], "if_sold_charges": chk["charges"]["total"],
                   "if_sold_tax": chk["tax"], "tp_trigger": chk["trigger"] if applies else None,
                   "tp_to_pct": chk["to_trigger_pct"] if applies else None, "tp_applies": applies,
