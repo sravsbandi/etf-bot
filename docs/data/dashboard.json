@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T17:49+05:30",
+ "generated_at": "2026-12-31T18:21+05:30",
  "mode": "paper",
  "paused": false,
  "prices_as_of": "2026-12-31",
@@ -1378,6 +1378,14 @@
  ],
  "runs": [
   {
+   "time": "2026-12-31 18:21",
+   "text": "ETF bot · PAPER · 31 Dec 2026\nAlready ran today; nothing done. Use --force to run again.",
+   "orders": 0,
+   "failed": 0,
+   "mode": "paper",
+   "dry_run": false
+  },
+  {
    "time": "2026-12-31 17:49",
    "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Positive · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.",
    "orders": 0,
@@ -1450,10 +1458,7 @@
    "dry_run": false
   }
  ],
- "preview": {
-  "time": "2026-12-31T17:49+05:30",
-  "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Positive · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.\n"
- },
+ "preview": null,
  "insights": [
   "Safety rule is on: On the last 2 years (not used for training) the picks returned -11.5% a year against +4.4% for the Nifty 50. Until they beat it, the picks share of each SIP goes to your core ETFs and no new picks are bought.",
   "Market situation: Risk-on. Conditions favour buying: picks are bought normally.",
