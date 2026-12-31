@@ -97,9 +97,10 @@ def load_history(cfg: Config, universe: list[dict], today: date, names: dict | N
             if symbol:
                 try:
                     meta = tk.history_metadata or {}
-                    nm = meta.get("longName") or meta.get("shortName")
-                    if nm:
-                        names[symbol] = " ".join(str(nm).split())
+                    nm = " ".join(str(meta.get("longName") or meta.get("shortName") or "").split())
+                    nm = nm.split(" - ")[-1].strip()          # drop "AMC - Mutual Fund - " prefixes
+                    if " " in nm and symbol not in names:      # a bare code like ICICIPHARM is no use; universe.yaml 'fund' wins
+                        names[symbol] = nm
                 except Exception:
                     pass
             if h is None or h.empty or "Close" not in h:

@@ -3,6 +3,7 @@
 # category: broad, sector, theme, international, gold, silver, liquid.
 # ETFs that are also in config.yaml 'etfs' (your steady core) are never picked.
 # Any ETF with no price data, too little history, or too little daily trading is skipped automatically.
+# fund = full scheme name shown on the dashboard (optional; otherwise taken from Yahoo Finance).
 
 - {symbol: NIFTYBEES,  category: broad,         name: Nifty 50}
 - {symbol: JUNIORBEES, category: broad,         name: Nifty Next 50}
@@ -12,23 +13,23 @@
 - {symbol: ALPHAETF,   category: theme,         name: Nifty 200 Alpha 30}
 - {symbol: BANKBEES,   category: sector,        name: Nifty Bank}
 - {symbol: PSUBNKBEES, category: sector,        name: Nifty PSU Bank}
-- {symbol: PVTBANIETF, category: sector,        name: Nifty Private Bank}
+- {symbol: PVTBANIETF, category: sector,        name: Nifty Private Bank, fund: ICICI Prudential Nifty Private Bank ETF}
 - {symbol: ITBEES,     category: sector,        name: Nifty IT}
 - {symbol: PHARMABEES, category: sector,        name: Nifty Pharma}
-- {symbol: HEALTHIETF, category: sector,        name: Nifty Healthcare}
+- {symbol: HEALTHIETF, category: sector,        name: Nifty Healthcare, fund: ICICI Prudential Nifty Healthcare ETF}
 - {symbol: AUTOBEES,   category: sector,        name: Nifty Auto}
-- {symbol: FMCGIETF,   category: sector,        name: Nifty FMCG}
+- {symbol: FMCGIETF,   category: sector,        name: Nifty FMCG, fund: ICICI Prudential Nifty FMCG ETF}
 - {symbol: CONSUMBEES, category: sector,        name: Nifty India Consumption}
 - {symbol: INFRABEES,  category: sector,        name: Nifty Infrastructure}
 - {symbol: METALIETF,  category: sector,        name: Nifty Metal}
 - {symbol: OILIETF,    category: sector,        name: Nifty Oil and Gas}
 - {symbol: CPSEETF,    category: theme,         name: Nifty CPSE}
-- {symbol: ICICIB22,   category: theme,         name: Bharat 22}
+- {symbol: ICICIB22,   category: theme,         name: Bharat 22, fund: Bharat 22 ETF (ICICI Prudential)}
 - {symbol: DIVOPPBEES, category: theme,         name: Nifty Dividend Opportunities 50}
-- {symbol: MAKEINDIA,  category: theme,         name: Nifty India Manufacturing}
+- {symbol: MAKEINDIA,  category: theme,         name: Nifty India Manufacturing, fund: Mirae Asset Nifty India Manufacturing ETF}
 - {symbol: MON100,     category: international, name: Nasdaq 100}
 - {symbol: MASPTOP50,  category: international, name: S&P 500 Top 50}
-- {symbol: MAFANG,     category: international, name: NYSE FANG+}
+- {symbol: MAFANG,     category: international, name: NYSE FANG+, fund: Mirae Asset NYSE FANG+ ETF}
 - {symbol: HNGSNGBEES, category: international, name: Hang Seng}
 - {symbol: GOLDBEES,   category: gold,          name: Gold}
 - {symbol: SILVERBEES, category: silver,        name: Silver}
