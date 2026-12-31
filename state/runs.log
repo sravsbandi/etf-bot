@@ -35,3 +35,10 @@ ETF bot · PAPER · DRY RUN · 31 Dec 2026
 Market: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF
 ETF holdings ₹9,966 · cash available ₹89,994
 No orders today.
+--- 2026-12-31 17:22 ---
+ETF bot · PAPER · DRY RUN · 31 Dec 2026
+Market: Risk-on · news Positive · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF · picks paused by the safety rule
+ETF holdings ₹9,966 · cash available ₹89,994
+No orders today.
+Notes:
+• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T16:57+05:30",
+ "generated_at": "2026-12-31T17:22+05:30",
  "mode": "paper",
  "paused": false,
  "prices_as_of": "2026-12-31",
@@ -41,8 +41,8 @@
    "price_day_pct": 0.72,
    "fund": "Nippon India ETF Nifty 50 BeES",
    "weight": 52.03,
-   "target": 35.0,
-   "drift": 17.03
+   "target": 50.0,
+   "drift": 2.03
   },
   {
    "symbol": "JUNIORBEES",
@@ -60,8 +60,8 @@
    "price_day_pct": 0.93,
    "fund": "Nippon India ETF Nifty Next 50 Junior BeES",
    "weight": 15.55,
-   "target": 14.0,
-   "drift": 1.55
+   "target": 20.0,
+   "drift": -4.45
   },
   {
    "symbol": "GOLDBEES",
@@ -79,8 +79,8 @@
    "price_day_pct": 0.39,
    "fund": "Nippon India ETF Gold BeES",
    "weight": 22.39,
-   "target": 14.0,
-   "drift": 8.39
+   "target": 20.0,
+   "drift": 2.39
   },
   {
    "symbol": "LIQUIDBEES",
@@ -98,8 +98,8 @@
    "price_day_pct": 0.0,
    "fund": "Nippon India ETF Nifty 1D Rate Liquid BeES",
    "weight": 10.03,
-   "target": 7.0,
-   "drift": 3.03
+   "target": 10.0,
+   "drift": 0.03
   }
  ],
  "investing": {
@@ -116,8 +116,8 @@
     "price": 288.06,
     "kind": "core",
     "role": "Equity",
-    "share_pct": 35.0,
-    "sip_amount": 3500.0,
+    "share_pct": 50.0,
+    "sip_amount": 5000.0,
     "status": "In an uptrend: gets its full SIP share",
     "tone": "ok"
    },
@@ -133,8 +133,8 @@
     "price": 774.79,
     "kind": "core",
     "role": "Equity",
-    "share_pct": 14.0,
-    "sip_amount": 1400.0,
+    "share_pct": 20.0,
+    "sip_amount": 2000.0,
     "status": "In an uptrend: gets its full SIP share",
     "tone": "ok"
    },
@@ -150,8 +150,8 @@
     "price": 101.44,
     "kind": "core",
     "role": "Gold",
-    "share_pct": 14.0,
-    "sip_amount": 1400.0,
+    "share_pct": 20.0,
+    "sip_amount": 2000.0,
     "status": "Gets its full SIP share every month",
     "tone": "ok"
    },
@@ -167,8 +167,8 @@
     "price": 1000.0,
     "kind": "core",
     "role": "Safe (liquid)",
-    "share_pct": 7.0,
-    "sip_amount": 700.0,
+    "share_pct": 10.0,
+    "sip_amount": 1000.0,
     "status": "Gets its SIP share, plus any share the trend filter holds back",
     "tone": "ok"
    }
@@ -187,10 +187,12 @@
     "kind": "next",
     "role": "Next pick",
     "rank": 1,
-    "share_pct": 10.0,
-    "sip_amount": 1000.0,
-    "status": "Ranked #1 today: next pick to buy on 5 Jan",
-    "tone": "next",
+    "share_pct": 0.0,
+    "sip_amount": 0.0,
+    "status": "Paused by the safety rule: bought only once the picks beat the Nifty 50 on the unseen test years",
+    "tone": "warn",
+    "paused": true,
+    "would_get": 1000.0,
     "score": 3.455,
     "m12": 22.24,
     "trend": 17.09
@@ -208,10 +210,12 @@
     "kind": "next",
     "role": "Next pick",
     "rank": 2,
-    "share_pct": 10.0,
-    "sip_amount": 1000.0,
-    "status": "Ranked #2 today: next pick to buy on 5 Jan",
-    "tone": "next",
+    "share_pct": 0.0,
+    "sip_amount": 0.0,
+    "status": "Paused by the safety rule: bought only once the picks beat the Nifty 50 on the unseen test years",
+    "tone": "warn",
+    "paused": true,
+    "would_get": 1000.0,
     "score": 3.364,
     "m12": 29.89,
     "trend": 20.12
@@ -229,10 +233,12 @@
     "kind": "next",
     "role": "Next pick",
     "rank": 3,
-    "share_pct": 10.0,
-    "sip_amount": 1000.0,
-    "status": "Ranked #3 today: next pick to buy on 5 Jan",
-    "tone": "next",
+    "share_pct": 0.0,
+    "sip_amount": 0.0,
+    "status": "Paused by the safety rule: bought only once the picks beat the Nifty 50 on the unseen test years",
+    "tone": "warn",
+    "paused": true,
+    "would_get": 1000.0,
     "score": 2.909,
     "m12": 11.88,
     "trend": 12.84
@@ -240,9 +246,20 @@
   ],
   "sip_amount": 10000.0,
   "sip_day": 5,
-  "core_pct": 70.0,
-  "picks_pct": 30.0,
+  "core_pct": 100.0,
+  "picks_pct": 0.0,
   "top_n": 3,
+  "guard": {
+   "on": true,
+   "active": true,
+   "picks_cagr": -11.52,
+   "nifty_cagr": 4.36,
+   "months": 24,
+   "from": "2024-12-31",
+   "to": "2026-12-31",
+   "reason": "On the last 2 years (not used for training) the picks returned -11.5% a year against +4.4% for the Nifty 50. Until they beat it, the picks share of each SIP goes to your core ETFs and no new picks are bought."
+  },
+  "picks_setting_pct": 30.0,
   "core_count": 4
  },
  "analysis": [
@@ -1361,6 +1378,14 @@
  ],
  "runs": [
   {
+   "time": "2026-12-31 17:22",
+   "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Positive · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.",
+   "orders": 0,
+   "failed": 0,
+   "mode": "paper",
+   "dry_run": true
+  },
+  {
    "time": "2026-12-31 16:56",
    "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.",
    "orders": 0,
@@ -1418,15 +1443,16 @@
   }
  ],
  "preview": {
-  "time": "2026-12-31T16:57+05:30",
-  "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\n"
+  "time": "2026-12-31T17:22+05:30",
+  "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Positive · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.\n"
  },
  "insights": [
+  "Safety rule is on: On the last 2 years (not used for training) the picks returned -11.5% a year against +4.4% for the Nifty 50. Until they beat it, the picks share of each SIP goes to your core ETFs and no new picks are bought.",
   "Market situation: Risk-on. Conditions favour buying: picks are bought normally.",
   "The ranking model's top picks today: HEALTHIETF, PHARMABEES, PVTBANIETF.",
-  "News mood +0.10 (mixed) from 355 headlines.",
+  "News mood +0.12 (positive) from 349 headlines.",
   "Your ETF holdings are worth ₹9,966, down ₹30 (-0.30%) on ₹9,996 invested.",
-  "Most overweight: NIFTYBEES (52.0% vs target 35%). Most underweight: JUNIORBEES (15.6% vs 14%).",
+  "Most overweight: GOLDBEES (22.4% vs target 20%). Most underweight: JUNIORBEES (15.6% vs 20%).",
   "Next SIP of ₹10,000 on 5 Jan: at today's prices most of it would go to NIFTYBEES (≈₹4,798) and JUNIORBEES (≈₹2,444).",
   "Closest to a dip top-up: JUNIORBEES, which would need to fall 5.5% to ₹734.77.",
   "Last 3 months: best NIFTYBEES (+9.1%), weakest GOLDBEES (-18.5%)."
@@ -1477,6 +1503,7 @@
    "min_buy": 1000,
    "min_daily_value": 10000000,
    "retrain_days": 30,
+   "safety_rule": true,
    "universe_file": "universe.yaml",
    "regime_index": "^NSEI",
    "vix_index": "^INDIAVIX"
@@ -1546,25 +1573,35 @@
    },
    {
     "name": "News mood",
-    "value": "+0.10 from 355 headlines",
+    "value": "+0.12 from 349 headlines",
     "effect": 0,
-    "text": "Mixed"
+    "text": "Positive"
    }
   ],
   "meaning": "Conditions favour buying: picks are bought normally.",
   "news": {
-   "score": 0.1,
-   "label": "Mixed",
-   "count": 355,
-   "scored": 156,
+   "score": 0.12,
+   "label": "Positive",
+   "count": 349,
+   "scored": 155,
    "usable": true,
    "brake": false,
    "headlines": [
     {
+     "title": "Rupee ends 2026 at 93.45/US dollar; registers ninth annual drop",
+     "source": "Rediff.com",
+     "link": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPRk5PRFpDblJET3FrV19EX3R1WEU3bW5YTF9xZVR5WDl6S3B6eWdPNi1GU2l2RzFicUZ3ZjRzT1BqQXNNc3pwRE9vcVhUc3g2dE5JNmcyYXZsVVVqdW4xZTU0bEtSQjgxb0Z0eGZxQThiV2lRTW40bFBYNDJ5RUo5YlFxMkZwMGg3RzNnVGpMOWxNVjRVMUQzX0xaSllkMHdoTzVvZ3RpOHNPbmhSUEU4Xy1xM3VqZlc4dk8zZ3c1VGNQamhUODJDVkI4cmdKTmFBXzI0RGhYeGFqc3JfM3fSAeABQVVfeXFMTzd4ZTUwMFJLYVFSLVVDMVphOEo4SjY0clVQdlNaRWNId0NEVG5EempKLThOXzB1S1BqNm9xeVBKZTN3WWNOTklSNmt3NU1OYllFNGdST0JrbWJOWldZLU1IRG1FSl9ETTJmYTRuTEwzdzlRNkZBeEJ2dTc4UjVFWjduRV8yQ2U0Rk1fSTlUWjNsa21GMms0dVhSX1Q2VWpDMXBZU1BjZk1oNzJ6OGpFbHR6MHFYLTRKT0xvQVNfSVhPeTdqQzljNDltZDdHSTRpbG9wRXBSNTU5a2d6TjItUHM?oc=5",
+     "time": "2026-12-31T11:46+00:00",
+     "score": -1.0,
+     "tags": [
+      "Rates & rupee"
+     ]
+    },
+    {
      "title": "Markets wrap up last trading session of 2026 on bullish note; Sensex, Nifty down over 3% annually",
-     "source": "Deccan Herald",
-     "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQclZJb0FwajY5WllFa0s2UnJyT3pDX3V2cmdPbXk3UUZUYVQ1VzhQSFozR2Vrb29kdEFwUUZCdk83TzB6OTR4d2Z6NTc2NUFDRVVCa05zQzAzRTE0MWx0TnpKRVZpSVczeHhyUFR0YlViUk5uamRIcTFQaHdUOHRSSkhJbmRoOEptMm0tUXNVeDRDUndycDRBRm8tZEdvN3p6Y3Jjd3JSazNYMGMzUVNlcEN5XzQwMEJocnUyRzdvR3dnbDItWTEtanFnNkcyNWFDZGhPbklCMUcyMktXWmRWODNB?oc=5",
-     "time": "2026-12-31T11:17+00:00",
+     "source": "The Hindu",
+     "link": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxPQnp5WTIyTjh4VVc5Q1o0d2Z5U0ZYa21xWTFkRTl3Z0lFd2d0UzJ4U3ljcEtxRDdtSTZfTERkck1xVzBfX0MtVVdQcTV3c2VEZzJXX3pWZFlhN3lSbXhwRkl4MWVpak5LcGNOaVQ4VjkzNHVfTjVhZkVVd05VV1N3Q21YWTBIMG1hTEE1amNVakFXUWVPeTA4Qk5Qcl83a2JwLUZvbVVJQUlFMXVoVlltaGtQRS1TX2JIX2xJNTJoRDBkWmpSMU5tMy00QkJ2ckdpSVR6VExRckMwVFhHQU90bXRhYWxEOUJUTEVfQ9IB8wFBVV95cUxQNW54LUxmY05JcEFzcFkxdThRUEk5b19mdUJfZW5oYjR2LTVYU2RURjhjSjdFSWpxT0tWd0RNdjRyeGxtSFdmeHBuNEl5V2FDQ2dTaFpQOGNUWnprVl9RZVpBYlFOaEgtRjJCcXdUeGl3MVk2c05RT1hTZGZuT3FYSjRvcklfc0dBVXpCTEt1UDc5dTBpQ0ttcnU2aENsSlphWkJEM0R1bk4wUXM2MWlhOE1fbGRvM2Q0Q21tSUp1ZzRsOTItVFA0T0FhcDA4LUExTEQ3OHhkaXQxb2k3cFRsTHhiSWd5RF9fOG5Iekx1V3R6RVE?oc=5",
+     "time": "2026-12-31T11:22+00:00",
      "score": 1.0,
      "tags": [
       "US markets"
@@ -1583,7 +1620,7 @@
     {
      "title": "Sensex rebounds 784 points from day's low, Nifty tops 25,300; markets end decade-long run of annual gains",
      "source": "Fortune India",
-     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQUVRqQ0NSb0hGRjlqRzZrb09wc1hmRUdXQjVFdXZrYlN1WVNDQnZXMXNLdTJlQ3hkaUx6SjBVTEtCSFRxR2dfdmRDeXhWeTJUUTE5blhibHpwMm9KS2NvMUhMdFFjYnZoU09lSWxMVWhleG52M3o3a1dsN1dxR1hYNF8xb2J1VTF5S3BVcVBVUGNQR3JCUzdPb2h0cW9wWDh2ZzlQdVBJQl9jZ0JIWi1hWGExQ2tGRlp3ZGMxWGM1NURmZ1NpQWZZQ2R0WG5oMk9EdXJsX0tnMEt3c3RxWENVY1VRUnhFQQ?oc=5",
+     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQUVRqQ0NSb0hGRjlqRzZrb09wc1hmRUdXQjVFdXZrYlN1WVNDQnZXMXNLdTJlQ3hkaUx6SjBVTEtCSFRxR2dfdmRDeXhWeTJUUTE5blhibHpwMm9KS2NvMUhMdFFjYnZoU09lSWxMVWhleG52M3o3a1dsN1dxR1hYNF8xb2J1VTF5S3BVcVBVUGNQR3JCUzdPb2h0cW9wWDh2ZzlQdVBJQl9jZ0JIWi1hWGExQ2tGRlp3ZGMxWGM1NURmZ1NpQWZZQ2R0WG5oMk9EdXJsX0tnMEt3c3RxWENVY1VRUnhFQdIB8wFBVV95cUxQXzQyaVM0TEJZcXpNRjdjV25GVE5CbDVfNTgybDVvQ2xlSDlwTktFemN4dGhITks4eTdLVEpnX2Y1MW1xaTM4cHVtdjV1OHRvYjhWVXFmeDd5alJIRFhSLXc4eFJibkQ3SldXclcyUlBtSmpid0JPU0NRYkp0dFN2Rm5hczhMNzV6S045aGdVcUdGVzA0RUkxM2I3UWdrQ0liU0U2aGFINDZRVTEwdnFhNU9JaVhiOWNCdDZvV1g5dEZIOWItWjQ2MTlNVG9tc3h2OXJQQU5mbE15ck5GckVzYTNaYW5TQmpsWXFkckdIU0V2QXM?oc=5",
      "time": "2026-12-31T11:11+00:00",
      "score": 1.0,
      "tags": []
@@ -1607,14 +1644,30 @@
      ]
     },
     {
-     "title": "Rupee ends 2026 at 93.45/US dollar; registers ninth annual drop",
-     "source": "The Sen Times",
-     "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQLTdlSzh0ZjFXbHhBNXVJc2stWi13Q3gySndPWTFHZGJ1NXVDSHN1S0lESTlOWFJiTmp4ejlURzREaExMbl83V0EybWlmOTYtUXhfc0pWcjJZT2NNYUU5UE5QMnNLM2o0bDhjOUYzbkNGNmNSYWN2ejhrQnJjbmZmSTQwVzlOeG9aM2FpZDk4UzQ?oc=5",
-     "time": "2026-12-31T11:00+00:00",
-     "score": -1.0,
+     "title": "Top Traded by Value Today 31 Dec 2026: Copper Rally Leads",
+     "source": "Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQWlNaQUFhc2lmbWVWSmZ0SUZpRGZUTTNJdXdBNkowU3FKSGh3ZzdxWE91Unl6R3hVSHZBNFl6aFRVVXdkR3liQ3dBcnllQTl6WGt0ZERTMF9TYk1zam83UTg0cGs0VHpJbjhYRTZ0Y3BrNUUwcjNkUlhNWlhDNkQxN2s0VEJyQm5LNkIyZk55TQ?oc=5",
+     "time": "2026-12-31T11:02+00:00",
+     "score": 1.0,
      "tags": [
-      "Rates & rupee"
+      "Metals"
      ]
+    },
+    {
+     "title": "Top Losers Today 31-Dec-2026: Cupid Slides 32% on F&O Debut",
+     "source": "Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxQZHFFS1BzNmpFNUN0Sk4zYm0xbEJ0Tmo2S0FoYW40M0QtNzdLeGZxZEhzdW9yaV90MEFQOUdySkw4UTBBSGRFdmlGMlZveXZtNHpncVJ4Z1Z0cWltc3ltaFA1c254V2RFN1o2aF80Sktxek8wbkNjRmxDcWs5NDB0ekxVMjhEQVU?oc=5",
+     "time": "2026-12-31T11:02+00:00",
+     "score": -1.0,
+     "tags": []
+    },
+    {
+     "title": "Sensex rises 703 points as Nifty closes above 25,300",
+     "source": "Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQNFFBcFQ5Y282ZnlqcWhaQzVSTDZtM2dKbGNYM1JMa2dEN20wS1lPenZBZ2FQdEZnREhVZjRlQVdMMkp2ZzFCd0xsNTl3dnJ2eXMyblBCUXJUaHhNS3RnWGVzRTZFRzhpVFQ1M01BZ1NCWVVqY21XLUxtQjhuZU9rQTd3emFoUQ?oc=5",
+     "time": "2026-12-31T11:00+00:00",
+     "score": 1.0,
+     "tags": []
     },
     {
      "title": "Indias forex reserves provide strong buffer for rupee, external sector remains resilient",
@@ -1666,35 +1719,6 @@
      "source": "News18",
      "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOUkQ1QnVzX1lXVndWLW1mNkl6S0FIUVhqQWg5cjdoY1RSV0ZfanVvVmNCWkEyQ1M1MzRhVXpVVHFkRDBiY2U3WWxUNXJNWm9zV2JZbjBkajZla1NGY1B3aDRVV0tvTmpfMXVRd3ZQa3hDX3dFYmQ3RnpYejNsM21vLTM0U1poWVotdU9OWEExM0N2LW5WbmV0eHk0cVBWeEhaY0ZmV2R6X3UzMTRJSzlERERuTkRHMGRKc1hHNVA1S0tfTnhuSl9BUFhiSk9abDNIdVZJa2NZTkVKcWvSAeABQVVfeXFMTURrb3NkeDFleGo2NndrRmhBNlBrejYwc1BkM1g0c2hHdDlMQ1VnTGRJNUVOUXVpODNoVUd0SUFaRnpuUWZQUWFUUGFNOG5JSkFmZzU3LWhqbDZVOEg4U3FvcG1ZZVppc1cycEJReV9WTWFnRS1OYjY1ek52c1FWV0Yzbk14ZkVSM3ctYXllN2JLc0NLd28xaVFHWjU4UVBNaElfbVZLc2ZBa0ZuNkRpbm1pa1hVOVY5ZUtGMmNoTWVGQmpGeTNuTlpyLVlYR096VDB4c1FTZXE5SWdONm50cm8?oc=5",
      "time": "2026-12-31T10:49+00:00",
-     "score": -1.0,
-     "tags": []
-    },
-    {
-     "title": "Rupee Ends 2026 at 93.45/USD, Marks Ninth Annual Decline",
-     "source": "Rediff Money",
-     "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOSHVQdTVUdDJfSkl6bnNUbTJNei1zYVVqd3N0UHlZUVlhSjZONnBkSlJfZEhmMW5laldwTXR2S0hTOXNYUGtBeXF4Ul93X2pNdnV3SlpCcWduWHVzcFhDaVpYNlowNnJWU19KZUNCM3hUbC1Gdy11a0VxTjZWLUgzbkVzTjZRSXRBUHRPcTlsZ1dLYWJlSzhhS25Qdjg1UkM0UFlXNmlnSDlLWG_SAbABQVVfeXFMTzN0WjBVd0dXdW95Q2pRQ3NsNVFmREtYRXpvS0I2dkRjejRncUIzRERPWXdvSXRUTVNISlFOM3ZzYy12M0NqNG92LU0xNXZob3JKREtNM2NZcmxJUlpIUkhqbzNYYUFwUWFCTXFkUVNYSi0ySEdFNVhCclE1VTRTMHgxWU1hMGY5ZlM1bkJtLWJkbEFXS0duQ015dEJjcjhFNVVsZVNzN19kYTBFbElzQkQ?oc=5",
-     "time": "2026-12-31T10:49+00:00",
-     "score": -1.0,
-     "tags": [
-      "Rates & rupee"
-     ]
-    },
-    {
-     "title": "Closing Bell: Nifty 50, Sensex Gains Nearly 1%; Metal, Realty and Auto Stocks Lead Rally",
-     "source": "Dalal Street Investment Journal",
-     "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNUHB3QkQ5T2hpT2ROMFN2b0hxVHh2S2tfR0lWLVp1d3NsNHY3U2FQclB3RVJEYTQzWTV3Ti1aclA4ODZoYWJZdGNKRkFaNS1BLWxPZXFheFRVVjBrR2EtSEtwSGpadlc3d19mQk5xTllOR2ZGY1hpSVJ5dE1GMlVfUFZPYzdJS3Z1VWdLaWZiM1kyUVNKYktxNHBZLTROa2pldTdlbnFjU3d0XzBJSi1JX2Nfd3R3aXl0OEQtQ0xHU2hnenU4NmlYSEdsbU4?oc=5",
-     "time": "2026-12-31T10:42+00:00",
-     "score": 1.0,
-     "tags": [
-      "Auto",
-      "Metals"
-     ]
-    },
-    {
-     "title": "Stock Market in 2026: Crashes, IPOs and Shockers",
-     "source": "ET Markets",
-     "link": "https://economictimes.indiatimes.com/markets/stocks/stock-market-in-2026-crashes-ipos-and-shockers/videoshow/137196946.cms",
-     "time": "2026-12-31T16:11+05:30",
      "score": -1.0,
      "tags": []
     }
@@ -2769,11 +2793,21 @@
  "picks": {
   "holdings": [],
   "waiting": 0.0,
-  "satellite_pct": 30,
+  "satellite_pct": 0.0,
   "top_n": 3,
   "keep_rank": 6,
   "next_review": "2027-01-05",
   "last_review": null,
-  "analysed_at": "2026-12-31T16:56+05:30"
+  "guard": {
+   "on": true,
+   "active": true,
+   "picks_cagr": -11.52,
+   "nifty_cagr": 4.36,
+   "months": 24,
+   "from": "2024-12-31",
+   "to": "2026-12-31",
+   "reason": "On the last 2 years (not used for training) the picks returned -11.5% a year against +4.4% for the Nifty 50. Until they beat it, the picks share of each SIP goes to your core ETFs and no new picks are bought."
+  },
+  "analysed_at": "2026-12-31T17:22+05:30"
  }
 }
