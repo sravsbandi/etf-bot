@@ -554,7 +554,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       <p class="hint">The buttons need a GitHub access key that can start the bot and save settings in <b id="dlgRepo"></b>. The key is kept only in this browser, never on GitHub or in the dashboard's files.</p>
       <ol>
         <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
-        <li>Repository access: <b>Only select repositories</b> → your bot's repository.</li>
+        <li>Repository access: <b>Only select repositories</b> → your bot's repository. (The default, "Public repositories", is read-only and won't work.)</li>
         <li>Repository permissions: <b>Actions: Read and write</b> and <b>Contents: Read and write</b>.</li>
         <li>Generate the token, copy it, and paste it here.</li>
       </ol>
@@ -1155,7 +1155,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     const started = Date.now();
     try {
       const r = await gh(`/repos/${REPO.owner}/${REPO.repo}/actions/workflows/${WORKFLOW}/dispatches`, { method: "POST", body: JSON.stringify({ ref: BRANCH, inputs: { mode } }) });
-      if (r.status !== 204) throw new Error(await errText(r));
+      if (r.status !== 204) throw new Error(await errText(r, "Actions"));
       notice(`${label} started on GitHub. Waiting for it to finish…`);
       let run = null;
       for (let i = 0; i < 90; i++) {
@@ -1173,11 +1173,23 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       }
       notice(`${label} is taking longer than usual. It will show up here when it's done; you can <a href="${GH}/actions" target="_blank" rel="noopener">watch it on GitHub</a>.`, "warn");
     } catch (e) {
-      notice(`Couldn't start ${label.toLowerCase()}: ${escapeHtml(e.message)}`, "warn");
+      notice(`Couldn't start ${label.toLowerCase()}: ${e.message}`, "warn");
     } finally { btns.forEach((b) => b.disabled = false); }
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function errText(r) { try { const j = await r.json(); return `${r.status} ${j.message || ""}`; } catch { return String(r.status); } }
+  // perm: the key permission this request needs ("Actions" to start runs, "Contents" to change files)
+  async function errText(r, perm) {
+    let msg = "";
+    try { msg = (await r.json()).message || ""; } catch {}
+    if (perm && (r.status === 403 || r.status === 404) && /not accessible by personal access token|Not Found/i.test(msg)) {
+      return `your access key isn't allowed to ${perm === "Actions" ? "start runs" : "change files"} in ${REPO.repo}. ` +
+        `On GitHub, open <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">your fine-grained tokens</a>, click this key, then <b>Edit</b>. ` +
+        `Set Repository access to <b>Only select repositories</b> with <b>${REPO.repo}</b>, and set <b>${perm}</b> to <b>Read and write</b>` +
+        (perm === "Actions" ? " (Contents too, for Pause and Settings)" : " (Actions too, for the Run and Preview buttons)") +
+        `. Press <b>Update</b>, then try again here. The key itself doesn't change, so there's nothing to paste again.`;
+    }
+    return escapeHtml(`${r.status} ${msg}`);
+  }
 
   async function togglePause() {
     const want = !PAUSED;
@@ -1188,18 +1200,18 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       const path = `/repos/${REPO.owner}/${REPO.repo}/contents/STOP`;
       if (want) {
         const r = await gh(path, { method: "PUT", body: JSON.stringify({ message: "Pause bot (from dashboard)", content: b64(`Paused from the dashboard on ${new Date().toISOString()}\nDelete this file (or press Resume) to let the bot trade again.\n`), branch: BRANCH }) });
-        if (!r.ok && r.status !== 422) throw new Error(await errText(r));
+        if (!r.ok && r.status !== 422) throw new Error(await errText(r, "Contents"));
       } else {
         const cur = await checkPaused();
         if (cur && cur.paused) {
           const r = await gh(path, { method: "DELETE", body: JSON.stringify({ message: "Resume bot (from dashboard)", sha: cur.sha, branch: BRANCH }) });
-          if (!r.ok) throw new Error(await errText(r));
+          if (!r.ok) throw new Error(await errText(r, "Contents"));
         }
       }
       PAUSED = want; render();
       notice(want ? "Bot paused. Scheduled runs will place no trades until you press Resume." : "Bot resumed. It will trade at the next scheduled check.");
     } catch (e) {
-      notice(`Couldn't ${want ? "pause" : "resume"} the bot: ${escapeHtml(e.message)}`, "warn");
+      notice(`Couldn't ${want ? "pause" : "resume"} the bot: ${e.message}`, "warn");
     } finally { $("btnPause").disabled = false; }
   }
   const confirmInline = () => true;
@@ -1341,12 +1353,12 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       if (!cur.ok) throw new Error(await errText(cur));
       const { sha } = await cur.json();
       const r = await gh(path, { method: "PUT", body: JSON.stringify({ message: "Update settings from the dashboard", content: b64(yaml), sha, branch: BRANCH }) });
-      if (!r.ok) throw new Error(await errText(r));
+      if (!r.ok) throw new Error(await errText(r, "Contents"));
       DATA.settings = JSON.parse(JSON.stringify(draft));
       render(); closeSettings();
       notice("Settings saved. They apply from the next check; use “Preview today's plan” to see their effect now.");
     } catch (e) {
-      $("saveMsg").textContent = ""; errBox.textContent = "Couldn't save: " + e.message;
+      $("saveMsg").textContent = ""; errBox.innerHTML = "Couldn't save: " + (e instanceof TypeError ? escapeHtml(e.message) : e.message);
     } finally { $("saveSettings").disabled = false; if ($("saveMsg").textContent === "Saving…") $("saveMsg").textContent = ""; }
   }
 
@@ -1359,7 +1371,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     const old = token(); setToken(t);
     try {
       const r = await gh(`/repos/${REPO.owner}/${REPO.repo}`);
-      if (!r.ok) throw new Error(r.status === 401 ? "GitHub didn't accept this key." : r.status === 404 ? "This key can't see the repository. Give it access to the bot's repository." : await errText(r));
+      if (!r.ok) throw new Error(r.status === 401 ? "GitHub didn't accept this key." : r.status === 404 ? "This key can't see the repository. Give it access to the bot's repository." : `${r.status} ${(await r.json().catch(() => ({}))).message || ""}`);
       const j = await r.json();
       if (!j.permissions || !j.permissions.push) throw new Error("This key can read the repository but not change it. Give it Contents: Read and write.");
       $("connectDlg").close(); notice("GitHub connected. The buttons now work directly from this page."); render();
