@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T16:38+05:30",
+ "generated_at": "2026-12-31T16:43+05:30",
  "mode": "paper",
  "paused": false,
  "prices_as_of": "2026-12-31",
@@ -82,6 +82,149 @@
    "drift": 3.03
   }
  ],
+ "investing": {
+  "items": [
+   {
+    "symbol": "NIFTYBEES",
+    "fund": "Nippon India ETF Nifty 50 BeES",
+    "tracks": "Nifty 50",
+    "category": "broad",
+    "units": 18,
+    "value": 5185.08,
+    "gain": -15.48,
+    "gain_pct": -0.3,
+    "price": 288.06,
+    "kind": "core",
+    "role": "Equity",
+    "share_pct": 35.0,
+    "sip_amount": 3500.0,
+    "status": "In an uptrend: gets its full SIP share",
+    "tone": "ok"
+   },
+   {
+    "symbol": "JUNIORBEES",
+    "fund": "Nippon India ETF Nifty Next 50 Junior BeES",
+    "tracks": "Nifty Next 50",
+    "category": "broad",
+    "units": 2,
+    "value": 1549.58,
+    "gain": -4.64,
+    "gain_pct": -0.3,
+    "price": 774.79,
+    "kind": "core",
+    "role": "Equity",
+    "share_pct": 14.0,
+    "sip_amount": 1400.0,
+    "status": "In an uptrend: gets its full SIP share",
+    "tone": "ok"
+   },
+   {
+    "symbol": "GOLDBEES",
+    "fund": "Nippon India ETF Gold BeES",
+    "tracks": "Gold",
+    "category": "gold",
+    "units": 22,
+    "value": 2231.68,
+    "gain": -6.6,
+    "gain_pct": -0.29,
+    "price": 101.44,
+    "kind": "core",
+    "role": "Gold",
+    "share_pct": 14.0,
+    "sip_amount": 1400.0,
+    "status": "Gets its full SIP share every month",
+    "tone": "ok"
+   },
+   {
+    "symbol": "LIQUIDBEES",
+    "fund": "Nippon India ETF Nifty 1D Rate Liquid BeES",
+    "tracks": "Liquid (overnight rate)",
+    "category": "liquid",
+    "units": 1,
+    "value": 1000.0,
+    "gain": -3.0,
+    "gain_pct": -0.3,
+    "price": 1000.0,
+    "kind": "core",
+    "role": "Safe (liquid)",
+    "share_pct": 7.0,
+    "sip_amount": 700.0,
+    "status": "Gets its SIP share, plus any share the trend filter holds back",
+    "tone": "ok"
+   }
+  ],
+  "next": [
+   {
+    "symbol": "HEALTHIETF",
+    "fund": "ICICIPRAMC - ICICIPHARM",
+    "tracks": "Nifty Healthcare",
+    "category": "sector",
+    "units": 0,
+    "value": 0.0,
+    "gain": null,
+    "gain_pct": null,
+    "price": 194.9,
+    "kind": "next",
+    "role": "Next pick",
+    "rank": 1,
+    "share_pct": 10.0,
+    "sip_amount": 1000.0,
+    "status": "Ranked #1 today: next pick to buy on 5 Jan",
+    "tone": "next",
+    "score": 3.455,
+    "m12": 22.24,
+    "trend": 17.09
+   },
+   {
+    "symbol": "PHARMABEES",
+    "fund": "Nippon Life India Asset Management Ltd. - Nippon India Mutual Fund - Nippon India Nifty Pharma ETF",
+    "tracks": "Nifty Pharma",
+    "category": "sector",
+    "units": 0,
+    "value": 0.0,
+    "gain": null,
+    "gain_pct": null,
+    "price": 32.04,
+    "kind": "next",
+    "role": "Next pick",
+    "rank": 2,
+    "share_pct": 10.0,
+    "sip_amount": 1000.0,
+    "status": "Ranked #2 today: next pick to buy on 5 Jan",
+    "tone": "next",
+    "score": 3.364,
+    "m12": 29.89,
+    "trend": 20.12
+   },
+   {
+    "symbol": "PVTBANIETF",
+    "fund": "ICICIPRAMC - ICICIBANKP",
+    "tracks": "Nifty Private Bank",
+    "category": "sector",
+    "units": 0,
+    "value": 0.0,
+    "gain": null,
+    "gain_pct": null,
+    "price": 31.66,
+    "kind": "next",
+    "role": "Next pick",
+    "rank": 3,
+    "share_pct": 10.0,
+    "sip_amount": 1000.0,
+    "status": "Ranked #3 today: next pick to buy on 5 Jan",
+    "tone": "next",
+    "score": 2.909,
+    "m12": 11.88,
+    "trend": 12.84
+   }
+  ],
+  "sip_amount": 10000.0,
+  "sip_day": 5,
+  "core_pct": 70.0,
+  "picks_pct": 30.0,
+  "top_n": 3,
+  "core_count": 4
+ },
  "analysis": [
   {
    "symbol": "NIFTYBEES",
@@ -1198,6 +1341,14 @@
  ],
  "runs": [
   {
+   "time": "2026-12-31 16:43",
+   "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.",
+   "orders": 0,
+   "failed": 0,
+   "mode": "paper",
+   "dry_run": true
+  },
+  {
    "time": "2026-12-31 16:38",
    "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: PHARMABEES, PVTBANIETF, BANKBEES\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.",
    "orders": 0,
@@ -1231,13 +1382,13 @@
   }
  ],
  "preview": {
-  "time": "2026-12-31T16:38+05:30",
-  "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: PHARMABEES, PVTBANIETF, BANKBEES\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\n"
+  "time": "2026-12-31T16:43+05:30",
+  "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\n"
  },
  "insights": [
   "Market situation: Risk-on. Conditions favour buying: picks are bought normally.",
-  "The ranking model's top picks today: PHARMABEES, PVTBANIETF, BANKBEES.",
-  "News mood +0.07 (mixed) from 353 headlines.",
+  "The ranking model's top picks today: HEALTHIETF, PHARMABEES, PVTBANIETF.",
+  "News mood +0.06 (mixed) from 354 headlines.",
   "Your ETF holdings are worth ₹9,966, down ₹30 (-0.30%) on ₹9,996 invested.",
   "Most overweight: NIFTYBEES (52.0% vs target 35%). Most underweight: JUNIORBEES (15.6% vs 14%).",
   "Next SIP of ₹10,000 on 5 Jan: at today's prices most of it would go to NIFTYBEES (≈₹4,798) and JUNIORBEES (≈₹2,444).",
@@ -1359,20 +1510,28 @@
    },
    {
     "name": "News mood",
-    "value": "+0.07 from 353 headlines",
+    "value": "+0.06 from 354 headlines",
     "effect": 0,
     "text": "Mixed"
    }
   ],
   "meaning": "Conditions favour buying: picks are bought normally.",
   "news": {
-   "score": 0.07,
+   "score": 0.06,
    "label": "Mixed",
-   "count": 353,
+   "count": 354,
    "scored": 156,
    "usable": true,
    "brake": false,
    "headlines": [
+    {
+     "title": "Sensex rebounds 784 points from day's low, Nifty tops 25,300; markets end decade-long run of annual gains",
+     "source": "Fortune India",
+     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQUVRqQ0NSb0hGRjlqRzZrb09wc1hmRUdXQjVFdXZrYlN1WVNDQnZXMXNLdTJlQ3hkaUx6SjBVTEtCSFRxR2dfdmRDeXhWeTJUUTE5blhibHpwMm9KS2NvMUhMdFFjYnZoU09lSWxMVWhleG52M3o3a1dsN1dxR1hYNF8xb2J1VTF5S3BVcVBVUGNQR3JCUzdPb2h0cW9wWDh2ZzlQdVBJQl9jZ0JIWi1hWGExQ2tGRlp3ZGMxWGM1NURmZ1NpQWZZQ2R0WG5oMk9EdXJsX0tnMEt3c3RxWENVY1VRUnhFQdIB8wFBVV95cUxQXzQyaVM0TEJZcXpNRjdjV25GVE5CbDVfNTgybDVvQ2xlSDlwTktFemN4dGhITks4eTdLVEpnX2Y1MW1xaTM4cHVtdjV1OHRvYjhWVXFmeDd5alJIRFhSLXc4eFJibkQ3SldXclcyUlBtSmpid0JPU0NRYkp0dFN2Rm5hczhMNzV6S045aGdVcUdGVzA0RUkxM2I3UWdrQ0liU0U2aGFINDZRVTEwdnFhNU9JaVhiOWNCdDZvV1g5dEZIOWItWjQ2MTlNVG9tc3h2OXJQQU5mbE15ck5GckVzYTNaYW5TQmpsWXFkckdIU0V2QXM?oc=5",
+     "time": "2026-12-31T11:11+00:00",
+     "score": 1.0,
+     "tags": []
+    },
     {
      "title": "Markets wrap up last trading session of 2026 on bullish note; Sensex, Nifty down over 3 pc annually",
      "source": "The Hans India",
@@ -1413,8 +1572,8 @@
     },
     {
      "title": "Taking Stock: Bulls return on final day of 2026; Nifty above 25,300, Sensex gains 703 pts",
-     "source": "Moneycontrol.com",
-     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxOMFJWU1RVQlNzQkRqZllwY3pHS0xoT1JWTUNEcnBWbnFISkJFOHpKUjQyYmJBSzJYOV85ZHdHZGJCS2NQNGprdnZNRHA0aFMtR01JX1BlTWZuT1RKTFg5X2pJZjBQei1CdG1LWnVxV09pS2tjalRETnVmdnVhZTF1SzJiRTFBRTBzendkazJHUlRWR0lXX3MyS2JvRGxBQ0RoVVRrcy1BVUY2WUN6NXVGZks5QjV3ZnFLNWhENUQzUEpHUkpWdWdxZlFtZ3E3bEFJYkU3VWdfdlNWQXlLMEJuWHY5bEN0d9IB6wFBVV95cUxPUDlaQTBNZ2MxamFsaUFOOURKWEJCRHdfMFpoLXBic1FoVnhkUUZVbXlFWjlSdWdzZnI4dl9IcEFNbl8ydWd4UUdZQlBZTm9hd1Y1MHI5OVVOdlEwaTc5czNpV2RQMkxBY2tENjEzQXN6dkRDYmVaamQ2RDktbDRRZFVWNzNwZ2E4Ym9aMGY0TUhQVnlJalYycFJ3b2U2bnZ2a2hiMUxJdVAzY3B0UEdySmVMZUZiT0EtTk9nbU1rUE9CZ292b2dtczN0SjZPQk5NdFBkbFk2MDdrNmQ3Ry1nQkM3NjViNjdGaGFv?oc=5",
+     "source": "TradingView",
+     "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxPVldIVXpPYkRrVXBncHJTb1BCaG5VVHE5QXMxcnc2bmY0Sk1BOXdqV0F1MzFGLXZEeTlUV01LRVM0Z2lvU1hkSlJYVDlPWnI5OGRhQTFQbEVtc0pCcHNvUVN5bksxSkJLYlBEaF9zdmxuN2lTS3VGVWtrVVg2d0V6TklvUjFWRHRCT3JSdTdlSlRxTS1tZC1BSVlmRzlmSVR3Mkt6TXZCNko0UUNrOUtzMTNoSzJ1ZkRzVDFlcWRiQm5NM3B4S3VYQVBjTGFNVXpEb2pENlRveDl3SzZqOS1ia0xtaw?oc=5",
      "time": "2026-12-31T10:52+00:00",
      "score": 1.0,
      "tags": []
@@ -1498,14 +1657,6 @@
      "time": "2026-12-31T10:32+00:00",
      "score": 1.0,
      "tags": []
-    },
-    {
-     "title": "India VIX Falls 0.37% on Final Trading Day of 2026",
-     "source": "HDFC Sky",
-     "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQVHpleTZFOXFHZjBHUHpySXRLc0RfQk15MXFfcmduekhsLUJjd1ZZYWZ1MFU4cXRDM2k0aWNlTjJVLXVQTHBtQkp3SnhWMkxCVTBiZ1o5YnNCaGtIcEFlT0xKaWdHeXhpZGhIbVNUQ1g5ZWdZTVJPX2k4MHBpOEJTaFctdEoyY3dPRk9QMVVHUWNNZzFGNkVfWHRfaVNTaGhBb01zU1k2dTJ6Rm83ZmVZY1hkS1ZZazY4d1kyLUhPY2VZUEcw?oc=5",
-     "time": "2026-12-31T10:31+00:00",
-     "score": -1.0,
-     "tags": []
     }
    ],
    "errors": []
@@ -1513,11 +1664,28 @@
  },
  "ranking": [
   {
+   "symbol": "HEALTHIETF",
+   "name": "Nifty Healthcare",
+   "category": "sector",
+   "rank": 1,
+   "score": 3.455,
+   "eligible": true,
+   "reason": "Eligible",
+   "price": 194.9,
+   "m12": 22.24,
+   "m6": 17.64,
+   "m3": 14.84,
+   "trend": 17.09,
+   "vol": 15.49,
+   "dd": 1.82,
+   "daily_value": 30685458
+  },
+  {
    "symbol": "PHARMABEES",
    "name": "Nifty Pharma",
    "category": "sector",
-   "rank": 1,
-   "score": 3.5,
+   "rank": 2,
+   "score": 3.364,
    "eligible": true,
    "reason": "Eligible",
    "price": 32.04,
@@ -1533,8 +1701,8 @@
    "symbol": "PVTBANIETF",
    "name": "Nifty Private Bank",
    "category": "sector",
-   "rank": 2,
-   "score": 3.1,
+   "rank": 3,
+   "score": 2.909,
    "eligible": true,
    "reason": "Eligible",
    "price": 31.66,
@@ -1550,8 +1718,8 @@
    "symbol": "BANKBEES",
    "name": "Nifty Bank",
    "category": "sector",
-   "rank": 3,
-   "score": 2.5,
+   "rank": 4,
+   "score": 2.364,
    "eligible": true,
    "reason": "Eligible",
    "price": 650.86,
@@ -1564,28 +1732,11 @@
    "daily_value": 517085548
   },
   {
-   "symbol": "CONSUMBEES",
-   "name": "Nifty India Consumption",
-   "category": "sector",
-   "rank": 4,
-   "score": 2.4,
-   "eligible": true,
-   "reason": "Eligible",
-   "price": 135.86,
-   "m12": 1.1,
-   "m6": 6.27,
-   "m3": 7.84,
-   "trend": 5.67,
-   "vol": 15.51,
-   "dd": 2.34,
-   "daily_value": 16934332
-  },
-  {
    "symbol": "MOM100",
    "name": "Nifty Midcap 100",
    "category": "broad",
    "rank": 5,
-   "score": 2.4,
+   "score": 2.273,
    "eligible": true,
    "reason": "Eligible",
    "price": 67.56,
@@ -1598,11 +1749,28 @@
    "daily_value": 21954368
   },
   {
+   "symbol": "CONSUMBEES",
+   "name": "Nifty India Consumption",
+   "category": "sector",
+   "rank": 6,
+   "score": 2.182,
+   "eligible": true,
+   "reason": "Eligible",
+   "price": 135.86,
+   "m12": 1.1,
+   "m6": 6.27,
+   "m3": 7.84,
+   "trend": 5.67,
+   "vol": 15.51,
+   "dd": 2.34,
+   "daily_value": 16934332
+  },
+  {
    "symbol": "HDFCSML250",
    "name": "Nifty Smallcap 250",
    "category": "broad",
-   "rank": 6,
-   "score": 2.1,
+   "rank": 7,
+   "score": 1.909,
    "eligible": true,
    "reason": "Eligible",
    "price": 177.46,
@@ -1618,8 +1786,8 @@
    "symbol": "PSUBNKBEES",
    "name": "Nifty PSU Bank",
    "category": "sector",
-   "rank": 7,
-   "score": 2.0,
+   "rank": 8,
+   "score": 1.818,
    "eligible": true,
    "reason": "Eligible",
    "price": 101.78,
@@ -1635,8 +1803,8 @@
    "symbol": "AUTOBEES",
    "name": "Nifty Auto",
    "category": "sector",
-   "rank": 8,
-   "score": 1.5,
+   "rank": 9,
+   "score": 1.364,
    "eligible": true,
    "reason": "Eligible",
    "price": 291.12,
@@ -1652,8 +1820,8 @@
    "symbol": "MAFANG",
    "name": "NYSE FANG+",
    "category": "international",
-   "rank": 9,
-   "score": 1.3,
+   "rank": 10,
+   "score": 1.273,
    "eligible": true,
    "reason": "Eligible",
    "price": 218.63,
@@ -1669,8 +1837,8 @@
    "symbol": "ITBEES",
    "name": "Nifty IT",
    "category": "sector",
-   "rank": 10,
-   "score": 1.2,
+   "rank": 11,
+   "score": 1.091,
    "eligible": true,
    "reason": "Eligible",
    "price": 35.66,
@@ -1766,23 +1934,6 @@
    "vol": 20.63,
    "dd": 30.77,
    "daily_value": 4096313890
-  },
-  {
-   "symbol": "HEALTHIETF",
-   "name": "Nifty Healthcare",
-   "category": "sector",
-   "rank": null,
-   "score": null,
-   "eligible": false,
-   "reason": "Missing data",
-   "price": 194.9,
-   "m12": null,
-   "m6": 17.64,
-   "m3": 14.84,
-   "trend": 17.09,
-   "vol": 15.49,
-   "dd": 1.82,
-   "daily_value": 30685458
   },
   {
    "symbol": "HNGSNGBEES",
@@ -2583,6 +2734,6 @@
   "keep_rank": 6,
   "next_review": "2027-01-05",
   "last_review": null,
-  "analysed_at": "2026-12-31T16:38+05:30"
+  "analysed_at": "2026-12-31T16:43+05:30"
  }
 }
