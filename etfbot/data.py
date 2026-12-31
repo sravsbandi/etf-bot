@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import math
 from datetime import date
 from pathlib import Path
 
@@ -16,6 +17,32 @@ from .config import Config
 
 class PriceError(Exception):
     pass
+
+
+SPLIT_FACTORS = [2, 3, 4, 5, 10, 20, 25, 50, 100]
+
+
+def repair_splits(s: pd.Series, symbol: str = "") -> tuple[pd.Series, list[dict]]:
+    """Yahoo sometimes misses an ETF's unit split, so old prices look 10x or 100x higher and the day of the
+    split looks like a crash. A one-day move beyond -50%/+100% that matches a usual split ratio is treated as
+    a split: earlier prices are divided by that ratio. Returns the repaired series and what was fixed."""
+    fixes = []
+    vals = s.to_numpy(dtype=float, copy=True)
+    for i in range(1, len(vals)):
+        prev, cur = vals[i - 1], vals[i]
+        if not (prev > 0 and cur > 0):
+            continue
+        r = cur / prev
+        if 0.5 <= r <= 2.0:
+            continue
+        f = 1 / r if r < 0.5 else r
+        k = min(SPLIT_FACTORS, key=lambda x: abs(math.log(f / x)))
+        if abs(math.log(f / k)) > 0.08:      # a real split lands within a few % of the ratio
+            continue
+        adj = (1 / k) if r < 0.5 else k
+        vals[:i] = vals[:i] * adj
+        fixes.append({"symbol": symbol, "date": str(s.index[i])[:10], "ratio": (f"1:{k}" if r < 0.5 else f"{k}:1")})
+    return pd.Series(vals, index=s.index), fixes
 
 
 def _clean(series: pd.Series, today: date) -> pd.Series:
@@ -47,7 +74,7 @@ class YahooSource:
             if getattr(idx, "tz", None) is not None:
                 idx = idx.tz_convert("Asia/Kolkata")
             s = pd.Series(hist["Close"].values, index=[ts.date() for ts in idx])
-            out[etf.symbol] = _clean(s, today)
+            out[etf.symbol] = repair_splits(_clean(s, today), etf.symbol)[0]
         return out
 
 

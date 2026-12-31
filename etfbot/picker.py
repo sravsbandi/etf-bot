@@ -28,7 +28,9 @@ import pandas as pd
 import yaml
 
 from .config import Config
-from .data import PriceError
+from .data import PriceError, repair_splits
+
+SPLIT_FIXES: list = []
 from .strategy import Intent
 
 CORE = ["m12", "m6", "m3", "trend", "vol", "dd"]
@@ -126,8 +128,10 @@ def load_history(cfg: Config, universe: list[dict], today: date, names: dict | N
             if h is None or h["Close"].dropna().empty:
                 missing.append(u["symbol"])
                 continue
-            closes[u["symbol"]] = h["Close"].astype(float)
+            c, fx = repair_splits(h["Close"].astype(float).dropna(), u["symbol"])
+            closes[u["symbol"]] = c
             vols[u["symbol"]] = h["Volume"].astype(float) if "Volume" in h else pd.Series(np.nan, index=h.index)
+            SPLIT_FIXES.extend(fx)
         for key, sym in (("nifty", cfg.picker.regime_index), ("vix", cfg.picker.vix_index)):
             try:
                 h = hist(sym)
@@ -535,7 +539,7 @@ def _pct(x):
 def save_snapshot(cfg: Config, an: Analysis, now: datetime, held: dict) -> None:
     keep = set(held) | {r["symbol"] for r in an.ranking if r["rank"] and r["rank"] <= 10}
     snap = {"generated_at": now.isoformat(timespec="minutes"), "regime": an.regime, "news": an.news, "model": an.model,
-            "ranking": an.ranking, "missing": an.missing, "funds": an.funds, "guard": an.guard,
+            "ranking": an.ranking, "missing": an.missing, "funds": an.funds, "guard": an.guard, "split_fixes": SPLIT_FIXES[-50:],
             "universe": {u["symbol"]: {"name": u.get("name", ""), "category": u.get("category", "")} for u in an.universe}, "prices": {k: round(v, 4) for k, v in an.prices.items()},
             "closes": {s: {"dates": [d.isoformat() for d in an.closes[s].index[-400:]], "values": [round(float(v), 4) for v in an.closes[s].values[-400:]]}
                        for s in keep if s in an.closes}}

@@ -162,13 +162,18 @@ def fetch_daily(cfg: Config, today: date) -> dict[str, pd.Series]:
                 out[e.symbol] = s[[d <= today for d in s.index]]
         return out
     import yfinance as yf
+    from .data import repair_splits
+    fixes = []
     for e in cfg.etfs:
         h = yf.Ticker(e.yahoo).history(period="11y", interval="1d", auto_adjust=True)
         if h is None or h.empty:
             continue
         idx = h.index.tz_convert("Asia/Kolkata") if getattr(h.index, "tz", None) is not None else h.index
         s = pd.Series(h["Close"].astype(float).values, index=[x.date() for x in idx])
-        out[e.symbol] = s[[d <= today for d in s.index]]
+        s, f = repair_splits(s[[d <= today for d in s.index]].dropna(), e.symbol)
+        fixes += f
+        out[e.symbol] = s
+    fetch_daily.fixes = fixes
     return out
 
 
@@ -334,6 +339,8 @@ def backtest_take_profit(cfg: Config, daily: dict[str, pd.Series]) -> dict:
     note += ("Taking profits helped." if helps else
              "Taking profits earned less: each sale pays charges and tax, and the money often has to be bought back higher.")
     return {"status": "tested", "windows": windows, "target_grid": {str(k): v for k, v in grid.items()},
+            "data_fixes": getattr(fetch_daily, "fixes", []),
+            "prices_from": {s: [str(daily[s].index[0]), round(float(daily[s].iloc[0]), 2), round(float(daily[s].iloc[-1]), 2)] for s in daily},
             "best_target": best, "hold_final": hold_final, "helps": helps, "note": note,
             "take_profit_pct": cfg.trading.take_profit_pct}
 

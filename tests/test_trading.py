@@ -137,6 +137,19 @@ class TestTakeProfit(Tmp):
         self.assertNotIn("NIFTYBEES", st.load().redeploy)
 
 
+class TestSplitRepair(unittest.TestCase):
+    def test_missed_split_is_repaired_but_a_crash_is_not(self):
+        from etfbot.data import repair_splits
+        s = pd.Series([3000, 3010, 2990, 30.1, 30.3], index=pd.date_range("2019-01-01", periods=5))
+        r, f = repair_splits(s, "GOLDBEES")
+        self.assertAlmostEqual(r.iloc[0], 30.0)
+        self.assertEqual(f[0]["ratio"], "1:100")
+        crash = pd.Series([100, 98, 45, 46.0], index=pd.date_range("2020-03-01", periods=4))
+        r2, f2 = repair_splits(crash)
+        self.assertEqual(f2, [])
+        self.assertEqual(r2.iloc[0], 100)
+
+
 class TestAutoTarget(Tmp):
     def test_auto_uses_best_tested_target_or_holds(self):
         from etfbot.trader import effective_target
