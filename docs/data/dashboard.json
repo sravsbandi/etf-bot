@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T16:43+05:30",
+ "generated_at": "2026-12-31T16:45+05:30",
  "mode": "paper",
  "paused": false,
  "prices_as_of": "2026-12-31",
@@ -156,7 +156,7 @@
   "next": [
    {
     "symbol": "HEALTHIETF",
-    "fund": "ICICIPRAMC - ICICIPHARM",
+    "fund": "ICICI Prudential Nifty Healthcare ETF",
     "tracks": "Nifty Healthcare",
     "category": "sector",
     "units": 0,
@@ -177,7 +177,7 @@
    },
    {
     "symbol": "PHARMABEES",
-    "fund": "Nippon Life India Asset Management Ltd. - Nippon India Mutual Fund - Nippon India Nifty Pharma ETF",
+    "fund": "Nippon India Nifty Pharma ETF",
     "tracks": "Nifty Pharma",
     "category": "sector",
     "units": 0,
@@ -198,7 +198,7 @@
    },
    {
     "symbol": "PVTBANIETF",
-    "fund": "ICICIPRAMC - ICICIBANKP",
+    "fund": "ICICI Prudential Nifty Private Bank ETF",
     "tracks": "Nifty Private Bank",
     "category": "sector",
     "units": 0,
@@ -1341,6 +1341,14 @@
  ],
  "runs": [
   {
+   "time": "2026-12-31 16:45",
+   "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.",
+   "orders": 0,
+   "failed": 0,
+   "mode": "paper",
+   "dry_run": true
+  },
+  {
    "time": "2026-12-31 16:43",
    "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.",
    "orders": 0,
@@ -1382,13 +1390,13 @@
   }
  ],
  "preview": {
-  "time": "2026-12-31T16:43+05:30",
+  "time": "2026-12-31T16:45+05:30",
   "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\n"
  },
  "insights": [
   "Market situation: Risk-on. Conditions favour buying: picks are bought normally.",
   "The ranking model's top picks today: HEALTHIETF, PHARMABEES, PVTBANIETF.",
-  "News mood +0.06 (mixed) from 354 headlines.",
+  "News mood +0.05 (mixed) from 351 headlines.",
   "Your ETF holdings are worth ₹9,966, down ₹30 (-0.30%) on ₹9,996 invested.",
   "Most overweight: NIFTYBEES (52.0% vs target 35%). Most underweight: JUNIORBEES (15.6% vs 14%).",
   "Next SIP of ₹10,000 on 5 Jan: at today's prices most of it would go to NIFTYBEES (≈₹4,798) and JUNIORBEES (≈₹2,444).",
@@ -1510,17 +1518,17 @@
    },
    {
     "name": "News mood",
-    "value": "+0.06 from 354 headlines",
+    "value": "+0.05 from 351 headlines",
     "effect": 0,
     "text": "Mixed"
    }
   ],
   "meaning": "Conditions favour buying: picks are bought normally.",
   "news": {
-   "score": 0.06,
+   "score": 0.05,
    "label": "Mixed",
-   "count": 354,
-   "scored": 156,
+   "count": 351,
+   "scored": 154,
    "usable": true,
    "brake": false,
    "headlines": [
@@ -1559,6 +1567,17 @@
      "time": "2026-12-31T10:58+00:00",
      "score": 1.0,
      "tags": [
+      "Rates & rupee"
+     ]
+    },
+    {
+     "title": "Rupee falls for ninth year as oil, outflows test RBI defences",
+     "source": "ET Markets",
+     "link": "https://economictimes.indiatimes.com/markets/forex/forex-news/rupee-falls-for-ninth-year-as-oil-outflows-test-rbi-defences/articleshow/137197269.cms",
+     "time": "2026-12-31T16:26+05:30",
+     "score": -1.0,
+     "tags": [
+      "Oil & gas",
       "Rates & rupee"
      ]
     },
@@ -1647,14 +1666,6 @@
      "source": "Inshorts",
      "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPUnp5Nk9nN2hYdFNRNUtDQ0pTRDJpaG11cmpmbm9HZnZSX1NYeHM3Mm9tNFE5b3FQcGI3WU9KU0RDVnpqOEpiNkltMl9OanNCRU5HMGhmdGFJUXRSVjdSQ2RDb2NLaGxZbzRDRzlySnBkdUJ3dUszejR2c1FQQjltdjlPRXdLWGtFTjJnVEFVT3V0MHlSdkNHYTE3bnZoWThUTlRpUHJVWVhCYknSAbABQVVfeXFMTnF4WHlkX0c1Q2MzSEtuYWVHeThSTEpwU0pxNUdDeVVoZ25jZ09La3Z4YzY1bFN1dTV1cGNUcGNWTU1PUHJjdUI1eEFNRFFCbW1yR3dnc3Z1OGl1bHR4bGs2RHhfaVh2NkpKcndWaHBXelBsQnNVRU9nb1VsM0JnWERMQk1wRVdKSjhld2pmdlMwQXVsNWlGYndscGlnakVYWF9qZTlZekV0M1N4aFBNRHg?oc=5",
      "time": "2026-12-31T10:34+00:00",
-     "score": 1.0,
-     "tags": []
-    },
-    {
-     "title": "India stocks higher at close of trade; Nifty 50 up 0.72%",
-     "source": "Investing.com",
-     "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQVEdkX2Y5cjlodjNza1NPZW5WdEpJTlNUUjRpb1g5OEtERHd2OVpsY1MzX1hwNTFCX3ZpX3UwSmNqSHFkNjRyUHhVd01rWVNJUG4tUUwtTjZvRkc5aEE4cVZEQnVXYWxfRmY2ai1hOTlnNGZkcncxdzZ3NXNDN0JBSXpLNlNLc3ZHUU5JQ1pwamlPaEt3TThsTE5sWm4zbTVpNG1fWWpheWk4bzhVdHJR?oc=5",
-     "time": "2026-12-31T10:32+00:00",
      "score": 1.0,
      "tags": []
     }
@@ -2734,6 +2745,6 @@
   "keep_rank": 6,
   "next_review": "2027-01-05",
   "last_review": null,
-  "analysed_at": "2026-12-31T16:43+05:30"
+  "analysed_at": "2026-12-31T16:45+05:30"
  }
 }
