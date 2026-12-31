@@ -92,6 +92,7 @@ news:
 risk:
   max_order_value: 25000     # largest single order
   max_daily_spend: 30000     # most the bot may spend in one day
+  max_weekly_spend: 15000    # most the bot may invest in one week (all buys together)
   min_cash_reserve: 0        # cash the bot must leave untouched in your Groww balance
   limit_buffer_pct: 0.3      # buy limit = last price + 0.3% (sell limit = last price - 0.3%)
   max_price_jump_pct: 8      # skip an ETF that moved more than this since the last close (data error / circuit)

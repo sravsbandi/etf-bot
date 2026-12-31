@@ -31,11 +31,18 @@ from .config import Config
 from .data import PriceError
 from .strategy import Intent
 
-FEATURES = ["m12", "m6", "m3", "trend", "vol", "dd"]
+CORE = ["m12", "m6", "m3", "trend", "vol", "dd"]
+EXTRA = ["m1", "ma20", "cross", "rsi", "macd", "bb", "stoch", "low52", "volr"]
+FEATURES = CORE + EXTRA
 HIGHER_BETTER = {"m12": True, "m6": True, "m3": True, "trend": True, "vol": False, "dd": False}
-DEFAULT_WEIGHTS = {"m12": 1, "m6": 1, "m3": 0, "trend": 1, "vol": 0, "dd": 0}
+# Weights are signed and apply to ascending ranks: +1 favours high values, -1 favours low values.
+DEFAULT_WEIGHTS = {"m12": 1, "m6": 1, "trend": 1}
 FEATURE_NAMES = {"m12": "12-month momentum", "m6": "6-month momentum", "m3": "3-month momentum",
-                 "trend": "trend vs 200-day average", "vol": "low volatility", "dd": "small drawdown"}
+                 "trend": "trend vs 200-day average", "vol": "volatility", "dd": "fall from 1-year high",
+                 "m1": "1-month return", "ma20": "price vs 20-day average", "cross": "50-day vs 200-day average",
+                 "rsi": "RSI (14 days)", "macd": "MACD histogram", "bb": "Bollinger %B (20 days)",
+                 "stoch": "stochastic %K (14 days)", "low52": "rise from 1-year low", "volr": "volume trend (20 vs 120 days)"}
+MODEL_VERSION = 2
 TEST_MONTHS = 24
 COST_PER_SWAP = 0.002      # brokerage + spread for replacing one pick, as a share of that pick
 
@@ -145,22 +152,49 @@ def liquidity(px: pd.DataFrame, vv: pd.DataFrame, days: int = 60) -> pd.Series:
 
 
 # ---------------------------------------------------------------- features and scoring
-def feature_panels(px: pd.DataFrame) -> dict[str, pd.DataFrame]:
+def feature_panels(px: pd.DataFrame, vv: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:
+    """Every indicator, as a date x ETF table. Only past prices are used at each date."""
     ret = px.pct_change(fill_method=None)
     ma200 = px.rolling(200, min_periods=200).mean()
-    return {
+    ma50 = px.rolling(50, min_periods=50).mean()
+    ma20 = px.rolling(20, min_periods=20).mean()
+    sd20 = px.rolling(20, min_periods=20).std()
+    d = px.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    rsi = 100 - 100 / (1 + up / dn.replace(0, np.nan))
+    ema12 = px.ewm(span=12, adjust=False, min_periods=26).mean()
+    ema26 = px.ewm(span=26, adjust=False, min_periods=26).mean()
+    macd = ema12 - ema26
+    signal = macd.ewm(span=9, adjust=False, min_periods=9).mean()
+    lo14, hi14 = px.rolling(14, min_periods=14).min(), px.rolling(14, min_periods=14).max()
+    out = {
         "m12": px.shift(21) / px.shift(252) - 1,
         "m6": px / px.shift(126) - 1,
         "m3": px / px.shift(63) - 1,
         "trend": px / ma200 - 1,
         "vol": ret.rolling(63, min_periods=60).std() * math.sqrt(252),
         "dd": 1 - px / px.rolling(252, min_periods=200).max(),
+        "m1": px / px.shift(21) - 1,
+        "ma20": px / ma20 - 1,
+        "cross": ma50 / ma200 - 1,
+        "rsi": rsi,
+        "macd": (macd - signal) / px,
+        "bb": (px - (ma20 - 2 * sd20)) / (4 * sd20),
+        "stoch": (px - lo14) / (hi14 - lo14),
+        "low52": px / px.rolling(252, min_periods=200).min() - 1,
     }
+    if vv is not None and len(vv.columns):
+        v = vv.reindex(index=px.index, columns=px.columns).where(lambda x: x > 0)
+        out["volr"] = v.rolling(20, min_periods=15).mean() / v.rolling(120, min_periods=60).mean() - 1
+    else:
+        out["volr"] = pd.DataFrame(np.nan, index=px.index, columns=px.columns)
+    return {k: f.replace([np.inf, -np.inf], np.nan) for k, f in out.items()}
 
 
 def eligible_at(feats: dict[str, pd.DataFrame], t) -> pd.Series:
     ok = None
-    for f in FEATURES:
+    for f in CORE:
         v = feats[f].loc[t].notna()
         ok = v if ok is None else ok & v
     return ok & (feats["trend"].loc[t] > 0)
@@ -175,8 +209,8 @@ def score_at(feats: dict[str, pd.DataFrame], t, weights: dict, allowed: pd.Serie
     if len(syms) == 0:
         return score
     for f, w in weights.items():
-        if w:
-            score += w * feats[f].loc[t, syms].rank(pct=True, ascending=HIGHER_BETTER[f])
+        if w and f in feats:
+            score += w * feats[f].loc[t, syms].rank(pct=True, ascending=True).fillna(0.5)
     return score.sort_values(ascending=False, kind="mergesort")
 
 
@@ -206,12 +240,15 @@ class Panel:
         self.ends = ends
         at = {f: feats[f].loc[ends] for f in FEATURES}
         elig = None
-        for f in FEATURES:
+        for f in CORE:
             elig = at[f].notna() if elig is None else elig & at[f].notna()
         elig &= at["trend"] > 0
         if allowed is not None:
             elig &= pd.DataFrame([allowed.reindex(px.columns).fillna(False).astype(bool).values] * len(ends), index=at["trend"].index, columns=px.columns)
-        self.ranks = {f: at[f].where(elig).rank(axis=1, pct=True, ascending=HIGHER_BETTER[f]) for f in FEATURES}
+        self.ranks = {}
+        for f in FEATURES:
+            r = at[f].where(elig).rank(axis=1, pct=True, ascending=True)
+            self.ranks[f] = r.mask(elig & r.isna(), 0.5)       # missing indicator: neutral
         self.elig = elig
         p = px.loc[ends]
         self.fwd = (p.shift(-1) / p - 1)          # return from this month end to the next
@@ -252,19 +289,49 @@ def weight_grid() -> list[dict]:
     grid = []
     for w in product([0, 1, 2], [0, 1], [0, 1], [0, 1], [0, 1], [0, 1]):
         if w[0] + w[1] + w[2] > 0:
-            grid.append(dict(zip(FEATURES, w)))
+            grid.append({f: (v if HIGHER_BETTER[f] else -v) for f, v in zip(CORE, w) if v})
     return grid
 
 
-def train(cfg: Config, px: pd.DataFrame, idx: dict, allowed: pd.Series, today: date) -> dict:
-    feats = feature_panels(px)
+def indicator_strength(panel: "Panel", start: int, stop: int) -> dict:
+    """How well each indicator's ranking predicted next month's ranking of returns (Spearman IC), on training months only."""
+    out = {}
+    for f in FEATURES:
+        ics = []
+        for k in range(start, stop):
+            fwd = panel.fwd.iloc[k]
+            ok = panel.elig.iloc[k] & fwd.notna()
+            syms = ok.index[ok]
+            if len(syms) < 5:
+                continue
+            r = panel.ranks[f].iloc[k][syms]
+            if r.nunique() < 3:
+                continue
+            c = np.corrcoef(r.rank().values, fwd[syms].rank().values)[0, 1]
+            if not np.isnan(c):
+                ics.append(c)
+        n = len(ics)
+        mean = float(np.mean(ics)) if n else 0.0
+        sd = float(np.std(ics, ddof=1)) if n > 1 else 0.0
+        out[f] = {"ic": round(mean, 4), "t": round(mean / sd * math.sqrt(n), 2) if sd > 0 else 0.0, "months": n}
+    return out
+
+
+def ic_weights(strength: dict, min_t: float) -> dict:
+    w = {f: s["ic"] for f, s in strength.items() if abs(s["t"]) >= min_t and s["months"] >= 12}
+    top = max((abs(v) for v in w.values()), default=0)
+    return {f: round(v / top * 2, 2) for f, v in w.items() if round(v / top * 2, 2) != 0} if top else {}
+
+
+def train(cfg: Config, px: pd.DataFrame, idx: dict, allowed: pd.Series, today: date, vv: pd.DataFrame | None = None) -> dict:
+    feats = feature_panels(px, vv)
     ends = month_ends(px.index)
     # start once at least 4 ETFs have a full set of features
     counts = [int(eligible_at(feats, t).sum() + (feats["trend"].loc[t] <= 0).sum()) for t in ends]
     start = next((i for i, c in enumerate(counts) if c >= 4), None)
     p = cfg.picker
     base = {"trained_at": today.isoformat(), "top_n": p.top_n, "keep_rank": p.keep_rank, "grid_size": 0,
-            "universe": sorted(allowed.index[allowed]), "features": FEATURE_NAMES}
+            "universe": sorted(allowed.index[allowed]), "features": FEATURE_NAMES, "version": MODEL_VERSION}
     if start is None or len(ends) - start < TEST_MONTHS + 24:
         return {**base, "weights": DEFAULT_WEIGHTS, "status": "default",
                 "note": "Not enough price history to train yet; using the default weights."}
@@ -272,22 +339,29 @@ def train(cfg: Config, px: pd.DataFrame, idx: dict, allowed: pd.Series, today: d
     split = len(ends) - TEST_MONTHS - 1
     train_ends, test_ends = ends[: split + 1], ends[split:]
     panel = Panel(px, feats, ends, allowed)
-    grid = weight_grid()
-    best, best_key = None, None
-    for w in grid:
+    strength = indicator_strength(panel, 0, split)
+    candidates = [("grid", w) for w in weight_grid()]
+    for min_t in (1.0, 1.5, 2.0):
+        w_ic = ic_weights(strength, min_t)
+        if w_ic:
+            candidates.append((f"indicators (t ≥ {min_t:g})", w_ic))
+    best, best_key, method = None, None, None
+    for how, w in candidates:
         rets, swaps, _ = panel.run(w, p.top_n, p.keep_rank, 0, split)
         m = metrics(rets)
         key = (m.get("sharpe", -9), -swaps)
         if best_key is None or key > best_key:
-            best, best_key = (w, m, swaps), key
+            best, best_key, method = (w, m, swaps), key, how
     w, m_train, swaps_train = best
+    grid = candidates
     test_rets, swaps_test, log = panel.run(w, p.top_n, p.keep_rank, split, len(ends) - 1)
     def_rets, _, _ = panel.run(DEFAULT_WEIGHTS, p.top_n, p.keep_rank, split, len(ends) - 1)
     full_rets, _, _ = panel.run(w, p.top_n, p.keep_rank, 0, len(ends) - 1)
     b_train, b_test, b_full = bench_returns(px, idx, train_ends), bench_returns(px, idx, test_ends), bench_returns(px, idx, ends)
     yrs = (len(train_ends) - 1) / 12
     curve_dates = [t.date().isoformat() for t in ends]
-    return {**base, "weights": w, "status": "trained", "grid_size": len(grid),
+    return {**base, "weights": w, "status": "trained", "grid_size": len(grid), "method": method,
+            "indicators": strength,
             "train": {**m_train, "from": train_ends[0].date().isoformat(), "to": train_ends[-1].date().isoformat(),
                       "picks_changed_per_year": round(swaps_train / yrs, 1) if yrs else None},
             "test": {**metrics(test_rets), "from": test_ends[0].date().isoformat(), "to": test_ends[-1].date().isoformat(),
@@ -399,12 +473,14 @@ def analyze(cfg: Config, today: date, now: datetime, news_fetcher=None, retrain:
             model = json.loads(mp.read_text(encoding="utf-8"))
             age = (today - date.fromisoformat(model["trained_at"])).days
             if age >= cfg.picker.retrain_days or model.get("top_n") != cfg.picker.top_n or model.get("keep_rank") != cfg.picker.keep_rank \
+                    or model.get("version") != MODEL_VERSION \
                     or sorted(model.get("universe", [])) != sorted(allowed.index[allowed]):
                 model = None
         except Exception:
             model = None
     if model is None:
-        model = train(cfg, px.loc[:, allowed[allowed].index] if allowed.any() else px, idx, allowed, today)
+        model = train(cfg, px.loc[:, allowed[allowed].index] if allowed.any() else px, idx, allowed, today,
+                      vv.loc[:, [c for c in allowed[allowed].index if c in vv.columns]] if allowed.any() else vv)
         mp.parent.mkdir(parents=True, exist_ok=True)
         mp.write_text(json.dumps(model, indent=1), encoding="utf-8")
 
@@ -417,7 +493,7 @@ def analyze(cfg: Config, today: date, now: datetime, news_fetcher=None, retrain:
             news = {**news, "label": "News unavailable", "errors": [str(exc)]}
 
     reg = regime(px, idx, allowed, news, cfg.news.brake_score)
-    feats = feature_panels(px)
+    feats = feature_panels(px, vv)
     t = px.index[-1]
     pickable = allowed & pd.Series({u["symbol"]: not u["core"] for u in universe})
     if reg["label"] == "Risk-off":
@@ -440,7 +516,12 @@ def analyze(cfg: Config, today: date, now: datetime, news_fetcher=None, retrain:
                      "score": round(float(sc[s]), 3) if s in sc else None, "eligible": s in rank, "reason": reason,
                      "price": round(float(px[s].iloc[-1]), 2) if pd.notna(px[s].iloc[-1]) else None,
                      "m12": _pct(f["m12"]), "m6": _pct(f["m6"]), "m3": _pct(f["m3"]), "trend": _pct(f["trend"]),
-                     "vol": _pct(f["vol"]), "dd": _pct(f["dd"]), "daily_value": round(float(liq.get(s, 0) or 0))})
+                     "vol": _pct(f["vol"]), "dd": _pct(f["dd"]), "daily_value": round(float(liq.get(s, 0) or 0)),
+                     "m1": _pct(f["m1"]), "cross": _pct(f["cross"]), "low52": _pct(f["low52"]), "volr": _pct(f["volr"]),
+                     "rsi": round(float(f["rsi"]), 1) if pd.notna(f["rsi"]) else None,
+                     "macd": round(float(f["macd"]) * 100, 3) if pd.notna(f["macd"]) else None,
+                     "bb": round(float(f["bb"]), 2) if pd.notna(f["bb"]) else None,
+                     "stoch": round(float(f["stoch"]) * 100, 1) if pd.notna(f["stoch"]) else None})
     rows.sort(key=lambda r: (r["rank"] is None, r["rank"] or 0, r["symbol"]))
     prices = {s: float(px[s].dropna().iloc[-1]) for s in px.columns if px[s].notna().any()}
     closes = {s: pd.Series(px[s].dropna().values, index=[d.date() for d in px[s].dropna().index]) for s in px.columns}

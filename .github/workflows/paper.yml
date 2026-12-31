@@ -1,17 +1,21 @@
-# Runs the bot in PAPER mode (pretend money) every weekday at 10:30 IST, refreshes the dashboard data
-# and saves the results back into this repository. It never places real orders: there are no Groww keys
-# here, and GitHub's machines have no fixed IP, so Groww would refuse orders from them anyway.
+# Runs the bot in PAPER mode (pretend money). It never places real orders: there are no Groww keys here,
+# and GitHub's machines have no fixed IP, so Groww would refuse orders from them anyway.
+#
+# Every weekday it starts before the market opens and watches prices minute by minute until 15:20 IST:
+# it decides the day's orders at 09:20, buys near the day's low, sells near the day's high when the
+# take-profit target is reached, and runs risk checks on every pass. Results are pushed after each trade,
+# so the dashboard updates during the day. (Public repositories get these Actions minutes free.)
 name: ETF bot (paper)
 
 on:
   schedule:
-    - cron: "0 5 * * 1-5"   # 05:00 UTC = 10:30 IST, Monday-Friday (GitHub may start it late)
+    - cron: "35 3 * * 1-5"  # 03:35 UTC = 09:05 IST, Monday-Friday (GitHub may start it late)
   workflow_dispatch:
     inputs:
       mode:
-        description: "run = today's paper check; preview = show today's plan without trading"
+        description: "watch = market watch until 15:20; run = decide and trade now; preview = show today's plan; train = re-learn timing now"
         type: choice
-        options: [run, preview]
+        options: [run, preview, watch, train]
         default: run
 
 permissions:
@@ -22,9 +26,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  paper-run:
+  paper:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 355     # GitHub allows 6 hours; the watch ends at 15:20 IST
     steps:
       - uses: actions/checkout@v4
 
@@ -36,20 +40,30 @@ jobs:
       - name: Install
         run: pip install -r requirements.txt
 
-      - name: Paper run
-        if: ${{ github.event_name == 'schedule' || inputs.mode != 'preview' }}
+      - name: Git identity
+        run: |
+          git config user.name "etf-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Market watch (buy near the low, sell near the high, risk checks)
+        if: ${{ github.event_name == 'schedule' || inputs.mode == 'watch' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          out="$(python -m etfbot watch --push)"
+          echo "$out"
+          { echo '### Market watch'; echo '```'; echo "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Paper run (decide and trade now)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'run' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           run_out="$(python -m etfbot run)"
-          python -m etfbot dashboard || echo "Dashboard data not updated (see error above)"
-          status_out="$(python -m etfbot status || true)"
-          echo "$run_out"; echo; echo "$status_out"
-          {
-            echo '### Today'; echo '```'; echo "$run_out"; echo '```'
-            echo '### Paper portfolio'; echo '```'; echo "$status_out"; echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$run_out"
+          { echo '### Today'; echo '```'; echo "$run_out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Preview today's plan (no trades)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'preview' }}
@@ -58,15 +72,26 @@ jobs:
           python -m etfbot dashboard --preview preview.txt
           { echo '### Preview (nothing traded)'; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Save results
+      - name: Re-learn timing and re-test take-profit
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'train' }}
         run: |
-          git config user.name "etf-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m etfbot train | tee train.txt
+          { echo '### Training'; echo '```'; cat train.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dashboard data
+        if: ${{ github.event_name == 'schedule' || inputs.mode != 'preview' }}
+        run: |
+          python -m etfbot dashboard || echo "Dashboard data not updated (see error above)"
+          python -m etfbot status || true
+
+      - name: Save results
+        if: always()
+        run: |
           git add state/ docs/data/
           if git diff --cached --quiet; then
             echo "Nothing new to save."
           else
-            git commit -m "Paper ${{ inputs.mode || 'run' }} $(TZ=Asia/Kolkata date +%F)"
-            git pull --rebase origin main
+            git commit -m "Paper ${{ inputs.mode || 'watch' }} $(TZ=Asia/Kolkata date +%F)"
+            git pull --rebase --autostash origin main
             git push
           fi

@@ -20,13 +20,51 @@ It starts in **paper mode** (pretend money). Real orders need two switches turne
 
 It only ever trades the ETFs listed in `config.yaml` and the bot's own picks from `universe.yaml`. Your other Groww holdings are never touched.
 
+## Smart trading: charges, take-profit, buying near the low, risk checks
+
+**Every rupee counted.** Each buy and sell is charged exactly as Groww does for ETF delivery trades on NSE
+(`etfbot/charges.py`, rates in the `charges:` section): brokerage (lower of ₹20 or 0.1%, minimum ₹5),
+STT (0.001% on equity-ETF sales only), stamp duty (0.015% on buys), exchange, SEBI and IPFT fees,
+the DP charge on each sale (₹16.5 + ₹3.5) and 18% GST. Profit is always shown after these and after the
+estimated tax on the gain (equity ETFs: 20% within 12 months, 12.5% after that above ₹1.25 lakh a year;
+gold, international and liquid ETFs: your slab rate `tax.slab_rate_pct`, 12.5% long term for gold and
+international; plus 4% cess). Tiny buys whose charges would exceed `trading.max_buy_charge_pct` are skipped.
+
+**Take profit.** When selling a holding would leave at least `trading.take_profit_pct` (default 5%) profit
+after all charges and tax, the bot sells it. The safe (liquid) ETF is never sold for profit. The money waits
+to buy the same ETF back after a `rebuy_dip_pct` fall; after `rebuy_max_days` it joins the next SIP.
+With `take_profit_auto: true` the bot instead uses whichever target, or plain holding, did best over the
+last 10 years in its own test (below).
+
+**Market watch.** On GitHub the bot now runs from 09:20 to 15:20 IST every weekday (`python -m etfbot watch`).
+It decides the day's orders at the open, then checks prices every minute:
+- buys after the price bounces `rebound_pct` off the lowest price seen today (near the day's low), or at
+  `buy_deadline` if no bounce comes;
+- sells a take-profit holding after its price slips `pullback_pct` from the highest price since the target
+  was reached (near the day's high), or at the close if still above the target.
+The bounce and slip are learned weekly from the last ~60 days of 5-minute prices and checked on the most
+recent days, against buying at 10:30. Nobody can know the day's exact low or high in advance; this gets close
+on average.
+
+**Risk checks, every minute.** For each ETF: falling more than its usual daily move (twice = high risk:
+no buying today, the buy moves to the next day; once = wait for a bigger bounce), sharp Nifty fall,
+India VIX jump, Risk-off market, news brake, downtrend, overbought (RSI above 75). With raised risk, a
+profitable holding is sold sooner to protect the profit. `stop_loss_pct` (off by default) can sell losers.
+
+**Limits.** `risk.max_weekly_spend` (default ₹15,000) caps everything bought in a week, on top of the
+daily and per-order limits.
+
+**Tested, not assumed.** `python -m etfbot train` (also weekly/monthly on its own) writes `state/timing.json`:
+the timing rules' results on unseen days, and a 10-year and 2-year test of a monthly SIP with and without the
+take-profit rule, both valued after every charge and tax. The dashboard's "Smart trading" panel shows them.
+
 ## Bot picks: choosing ETFs from history, trends and news
 
 On top of the fixed SIP, the bot can choose ETFs by itself. It is on by default and uses 30% of each SIP (`picker.satellite_pct`). The other 70% follows your core ETFs as above.
 
 1. **The list.** `universe.yaml` lists about 30 NSE ETFs: broad market, sectors (banks, IT, pharma, auto, FMCG, metals, PSU), themes, international, gold and silver. ETFs that trade less than ₹1 crore a day are skipped, and so are ETFs with less than a year of history.
-2. **History and trend.** For every ETF it downloads up to 12 years of daily prices and measures 12-month, 6-month and 3-month returns, distance from the 200-day average, volatility and the fall from its 1-year high. An ETF below its 200-day average (in a downtrend) is never bought as a pick.
-3. **Training.** Once a month it tests 96 ways of weighting those measures on past data: rank the ETFs each month end, hold the top 3, change a pick only when it drops out of the top 6, and pay about 0.2% per change. It keeps the weights that gave the best return for the risk taken. The last 2 years are held back and never used for training, so the dashboard can show how the chosen weights did on data the model never saw, next to a plain Nifty 50.
+2. **History, trend and indicators.** For every ETF it downloads up to 12 years of daily prices and volumes and computes 15 indicators: 12-, 6-, 3- and 1-month returns, distance from the 20- and 200-day averages, the 50/200-day crossover, volatility, fall from the 1-year high, rise from the 1-year low, RSI (14), MACD histogram, Bollinger %B (20), stochastic %K (14) and the volume trend. An ETF below its 200-day average (in a downtrend) is never bought as a pick.
+3. **Training.** Once a month it measures how well each indicator's ranking predicted the next month's ranking of returns (information coefficient, with a consistency t-score), builds weightings from the strong ones, and also tests 96 momentum/trend mixes: rank the ETFs each month end, hold the top 3, change a pick only when it drops out of the top 6, and pay about 0.2% per change. It keeps whichever gave the best return for the risk taken. The last 2 years are held back and never used for training, so the dashboard can show how the chosen weights did on data the model never saw, next to a plain Nifty 50.
 4. **Market situation.** Every day it checks the Nifty against its 200-day average, the direction of its 50-day average, India VIX against its 1-year median, and how many ETFs are in an uptrend. The result is **Risk-on**, **Neutral** or **Risk-off**. In Risk-off it buys no new picks; that share waits as cash for the next SIP.
 5. **News.** It reads the day's market headlines (Google News and Economic Times feeds) and scores each one with a word list (gains, rally, rate cut → positive; crash, selloff, outflows, war → negative). A very negative day (mood at or below `news.brake_score`, −0.35 by default) pulls the **news brake**: no new pick buys and no dip top-ups that day. News is used only as a brake, because headline scores can't be tested reliably on past data.
 6. **Safety rule.** After each training the bot compares the picks with the Nifty 50 on the last 2 years, which the model never trained on. If the picks did worse, they are paused: the whole SIP goes to your core ETFs, no new picks are bought, and picks already held are still reviewed monthly. The rule lifts by itself when a later training beats the Nifty 50. Switch it off with `picker.safety_rule: false` (not recommended).

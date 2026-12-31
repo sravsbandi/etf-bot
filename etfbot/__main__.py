@@ -1,6 +1,9 @@
 """Command line: python -m etfbot <command>
 
-  run           daily run (paper by default; add --live for real orders)
+  run           daily run: decide and trade at once (paper by default; add --live for real orders)
+  watch         market-hours run: decide at the open, then buy near the day's low and sell near the
+                day's high with risk checks every minute until the close (paper by default)
+  train         re-learn the buy/sell timing and re-test the take-profit rule now
   status        holdings, weights and gain (paper by default; --live for your Groww account)
   dashboard     write docs/data/dashboard.json for the dashboard page
   check-login   live, read-only: log in to Groww and show cash + holdings count
@@ -27,6 +30,13 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--dry-run", action="store_true", help="show what would happen; place nothing, save nothing")
     r.add_argument("--force", action="store_true", help="run again even if it already ran today")
     r.add_argument("--date", help="paper only: pretend today is YYYY-MM-DD (for testing with CSV prices)")
+
+    w = sub.add_parser("watch", help="market-hours run with minute-by-minute timing and risk checks")
+    w.add_argument("--live", action="store_true", help="place real orders (also needs live_trading_enabled: true)")
+    w.add_argument("--force", action="store_true", help="run again even if it already ran today")
+    w.add_argument("--push", action="store_true", help="save and push results to git after each trade (GitHub mode)")
+
+    sub.add_parser("train", help="re-learn timing and re-test take-profit now")
 
     s = sub.add_parser("status", help="show portfolio")
     s.add_argument("--live", action="store_true")
@@ -59,6 +69,67 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         today = date.fromisoformat(a.date) if a.date else None
         print(runner.run(cfg, live=a.live, today=today, dry_run=a.dry_run, force=a.force))
+        return 0
+
+    if a.cmd == "train":
+        from . import timing
+        t = timing.ensure(cfg, runner.now_ist().date(), force=True)
+        print(t.get("intraday", {}).get("note") or t.get("intraday"))
+        print(t.get("take_profit", {}).get("note") or t.get("take_profit"))
+        return 0
+
+    if a.cmd == "watch":
+        import subprocess
+        import time as _t
+        from . import dashboard, timing
+        from .watch import Watcher, hhmm
+        now = runner.now_ist()
+        start = now.replace(hour=hhmm(cfg.trading.start).hour, minute=hhmm(cfg.trading.start).minute, second=0, microsecond=0)
+        if now.weekday() >= 5:
+            print("Weekend: market closed.")
+            return 0
+        try:
+            tm = timing.ensure(cfg, now.date())
+        except Exception as exc:
+            tm = {}
+            print(f"Timing training skipped: {exc}")
+        while runner.now_ist() < start:
+            _t.sleep(min(60, max(1, (start - runner.now_ist()).total_seconds())))
+        mode = "live" if a.live else "paper"
+        out = cfg.base_dir / "docs" / "data" / "dashboard.json"
+
+        def checkpoint():
+            try:
+                dashboard.write(cfg, out, mode=mode)
+            except Exception as exc:
+                print(f"Dashboard not updated: {exc}")
+            if a.push:
+                cmds = [["git", "add", "state/", "docs/data/"],
+                        ["git", "commit", "-q", "-m", f"Paper watch {runner.now_ist():%F %H:%M}"],
+                        ["git", "pull", "-q", "--rebase", "--autostash", "origin", "main"], ["git", "push", "-q"]]
+                for c in cmds:
+                    r = subprocess.run(c, cwd=cfg.base_dir, capture_output=True, text=True)
+                    if r.returncode and c[1] == "commit":
+                        break
+
+        if not cfg.trading.intraday:
+            print(runner.run(cfg, live=a.live, force=a.force))
+            checkpoint()
+            return 0
+        last_pull = [0.0]
+
+        def stop_check():
+            # the dashboard's Pause button commits a STOP file; fetch it every few minutes while watching
+            if a.push and _t.time() - last_pull[0] > 300:
+                last_pull[0] = _t.time()
+                subprocess.run(["git", "pull", "-q", "--rebase", "--autostash", "origin", "main"], cwd=cfg.base_dir,
+                               capture_output=True, text=True)
+            return (cfg.base_dir / "STOP").exists()
+
+        watcher = Watcher(cfg, timing=tm, checkpoint=checkpoint, snapshot_path=cfg.state_path / f"watch_{mode}.json",
+                          stop_check=stop_check)
+        print(runner.run(cfg, live=a.live, force=a.force, executor=watcher))
+        checkpoint()
         return 0
 
     if a.cmd == "status":

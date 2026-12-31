@@ -55,6 +55,7 @@ class Rebalance:
 class Risk:
     max_order_value: float = 25000
     max_daily_spend: float = 30000
+    max_weekly_spend: float = 15000    # most the bot may invest in one week (Monday-Sunday), all buys together
     min_cash_reserve: float = 0
     limit_buffer_pct: float = 0.3
     max_price_jump_pct: float = 8
@@ -96,6 +97,51 @@ class News:
 
 
 @dataclass
+class Charges:
+    """Groww delivery (CNC) charges on NSE. See etfbot/charges.py for what each one is."""
+    brokerage_pct: float = 0.1
+    brokerage_max: float = 20
+    brokerage_min: float = 5
+    stt_sell_equity_etf_pct: float = 0.001
+    stamp_buy_pct: float = 0.015
+    exchange_pct: float = 0.00297
+    sebi_pct: float = 0.0001
+    ipft_pct: float = 0.0001
+    dp_per_sell: float = 20            # Rs 16.5 Groww + Rs 3.5 depository, per ETF per sell day
+    gst_pct: float = 18
+
+
+@dataclass
+class Tax:
+    slab_rate_pct: float = 30          # your income tax slab (used for gold, international and liquid ETFs)
+    stcg_equity_pct: float = 20
+    ltcg_pct: float = 12.5
+    ltcg_exemption: float = 125000     # equity long-term gains tax-free per financial year
+    cess_pct: float = 4
+
+
+@dataclass
+class Trading:
+    take_profit: bool = True
+    take_profit_pct: float = 5         # sell when profit after all charges and tax reaches this
+    take_profit_auto: bool = False     # let the bot pick the target (or plain holding) that did best on past prices
+    take_profit_skip_roles: list = field(default_factory=lambda: ["safe"])
+    rebuy_dip_pct: float = 3           # buy back a sold ETF when it falls this much below the sale price
+    rebuy_max_days: int = 30           # ...or add the money to the next SIP after this many days
+    max_buy_charge_pct: float = 1.0    # skip a buy if charges would be more than this share of it
+    intraday: bool = True              # watch prices during market hours and time buys and sells
+    rebound_pct: float = 0.3           # buy when the price bounces this much off the day's low so far
+    pullback_pct: float = 0.3          # sell when the price slips this much from the day's high so far
+    use_trained: bool = True           # use the rebound/pullback learned from recent minute prices
+    poll_seconds: int = 60
+    start: str = "09:20"
+    buy_deadline: str = "15:10"        # buy anything still waiting at this time (unless risk is high)
+    end: str = "15:20"
+    risk_checks: bool = True           # pause buys of an ETF that is falling unusually fast, or in a sharp market fall
+    stop_loss_pct: float = 0           # 0 = never sell at a loss (set e.g. 10 to sell after a 10% loss)
+
+
+@dataclass
 class Config:
     etfs: list[ETF]
     live_trading_enabled: bool = False
@@ -111,6 +157,9 @@ class Config:
     alerts: Alerts = field(default_factory=Alerts)
     picker: Picker = field(default_factory=Picker)
     news: News = field(default_factory=News)
+    charges: Charges = field(default_factory=Charges)
+    tax: Tax = field(default_factory=Tax)
+    trading: Trading = field(default_factory=Trading)
     base_dir: Path = Path(".")
 
     def etf(self, symbol: str) -> ETF:
@@ -169,7 +218,8 @@ def load_config(path: str | Path) -> Config:
         raise ConfigError(f"ETF weights must add up to 1.0 (they add up to {total:.3f}).")
 
     sections = {"sip": SIP, "trend_filter": TrendFilter, "dip_topup": DipTopup, "rebalance": Rebalance,
-                "risk": Risk, "paper": Paper, "alerts": Alerts, "picker": Picker, "news": News}
+                "risk": Risk, "paper": Paper, "alerts": Alerts, "picker": Picker, "news": News,
+                "charges": Charges, "tax": Tax, "trading": Trading}
     kwargs = {name: _section(cls, raw.pop(name, None), name) for name, cls in sections.items()}
     top = {"live_trading_enabled", "price_source", "csv_folder", "state_folder"}
     unknown = set(raw) - top
@@ -181,7 +231,7 @@ def load_config(path: str | Path) -> Config:
         raise ConfigError(f"price_source must be one of {sorted(PRICE_SOURCES)}")
     if not 1 <= cfg.sip.day_of_month <= 28:
         raise ConfigError("sip.day_of_month must be between 1 and 28")
-    if cfg.risk.max_order_value <= 0 or cfg.risk.max_daily_spend <= 0:
+    if cfg.risk.max_order_value <= 0 or cfg.risk.max_daily_spend <= 0 or cfg.risk.max_weekly_spend <= 0:
         raise ConfigError("risk limits must be above 0")
     if not 0 <= cfg.risk.limit_buffer_pct <= 2:
         raise ConfigError("risk.limit_buffer_pct should be between 0 and 2")
@@ -189,4 +239,17 @@ def load_config(path: str | Path) -> Config:
         raise ConfigError("picker.satellite_pct must be between 0 and 100")
     if cfg.picker.top_n < 1 or cfg.picker.keep_rank < cfg.picker.top_n:
         raise ConfigError("picker.top_n must be at least 1 and keep_rank at least top_n")
+    tr = cfg.trading
+    if tr.take_profit_pct <= 0:
+        raise ConfigError("trading.take_profit_pct must be above 0")
+    if not 0 <= tr.rebound_pct <= 5 or not 0 <= tr.pullback_pct <= 5:
+        raise ConfigError("trading.rebound_pct and pullback_pct should be between 0 and 5")
+    for k in ("start", "buy_deadline", "end"):
+        try:
+            hh, mm = str(getattr(tr, k)).split(":")
+            assert 0 <= int(hh) < 24 and 0 <= int(mm) < 60
+        except Exception:
+            raise ConfigError(f"trading.{k} must be a time like 09:20")
+    if not 0 <= cfg.tax.slab_rate_pct <= 45:
+        raise ConfigError("tax.slab_rate_pct should be between 0 and 45")
     return cfg

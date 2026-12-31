@@ -36,6 +36,8 @@ class Intent:
     limit_price: float = 0.0
     ref_price: float = 0.0
     bucket: str = "core"     # core (your ETFs) or pick (chosen by the ranking model)
+    trigger: float = 0.0     # SELL only if the price reaches this (take-profit); 0 = no condition
+    kind: str = ""           # sip, dip, pick, takeprofit, rebuy, carry, rebalance
 
     @property
     def value(self) -> float:

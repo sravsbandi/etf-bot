@@ -7,7 +7,8 @@ import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-LEDGER_FIELDS = ["date", "mode", "symbol", "side", "qty", "limit_price", "value", "reason", "status", "order_id", "note"]
+LEDGER_FIELDS = ["date", "mode", "symbol", "side", "qty", "limit_price", "value", "reason", "status", "order_id", "note",
+                 "time", "charges", "tax", "net_profit"]
 
 
 @dataclass
@@ -24,6 +25,12 @@ class State:
     satellite_cash: float = 0.0               # money earmarked for picks, waiting to be invested
     satellite_started: bool = False           # initial_amount already added
     last_rotation_month: str | None = None    # YYYY-MM of the last monthly review of picks
+    redeploy: dict = field(default_factory=dict)  # symbol -> {"amount", "sell_price", "date"}: profit-taking money to buy back
+    extra_sip: float = 0.0                    # money added to the next SIP (unused buy-back money)
+    carry: list = field(default_factory=list)  # buys postponed by the risk checks: {"symbol", "amount", "reason", "since"}
+    ltcg_used: dict = field(default_factory=dict)  # FY -> equity long-term gains already used against the exemption
+    charges_paid: float = 0.0                 # all charges paid so far
+    tax_est: float = 0.0                      # estimated tax on profits booked so far
 
 
 class Store:
@@ -47,7 +54,30 @@ class Store:
         tmp.write_text(json.dumps(asdict(state), indent=2), encoding="utf-8")
         os.replace(tmp, self.state_file)
 
+    def _migrate(self) -> None:
+        """Older trade files lack the newer columns: rewrite them once with the full header."""
+        if not self.ledger_file.exists():
+            return
+        with self.ledger_file.open(encoding="utf-8") as f:
+            r = csv.DictReader(f)
+            if r.fieldnames == LEDGER_FIELDS:
+                return
+            rows = list(r)
+        with self.ledger_file.open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=LEDGER_FIELDS, extrasaction="ignore")
+            w.writeheader()
+            for row in rows:
+                w.writerow({k: row.get(k, "") or "" for k in LEDGER_FIELDS})
+
+    def rows(self) -> list[dict]:
+        self._migrate()
+        if not self.ledger_file.exists():
+            return []
+        with self.ledger_file.open(encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
     def record(self, row: dict) -> None:
+        self._migrate()
         new = not self.ledger_file.exists()
         with self.ledger_file.open("a", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=LEDGER_FIELDS, extrasaction="ignore")

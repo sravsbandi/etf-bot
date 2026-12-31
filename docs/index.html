@@ -146,6 +146,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .why.dip { border-color: var(--series-1); color: var(--series-1); }
 .why.rebalance { border-color: var(--loss); color: var(--loss); }
 
+/* market watch + smart trading */
+#watchPanel, #smartPanel { margin-top: 20px; }
+.rk { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+.rk.Low { background: var(--accent-soft); color: var(--accent); }
+.rk.Medium { background: var(--warn-bg); color: var(--warn-ink); }
+.rk.High { background: #fde8e7; color: var(--loss); }
+@media (prefers-color-scheme: dark) { .rk.High { background: #3b1d1c; } }
+.wstat { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--ink-2); margin: 0 0 12px; }
+.wstat b { color: var(--ink); }
+.ostat { font-weight: 700; font-size: 12.5px; }
+.ostat.filled { color: var(--gain); } .ostat.postponed, .ostat.paused, .ostat.failed { color: var(--loss); } .ostat.armed { color: var(--accent); }
+.events { list-style: none; margin: 8px 0 0; padding: 0; max-height: 300px; overflow: auto; font-size: 13.5px; }
+.events li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rule-2); }
+.events time { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.smartgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 28px; }
+@media (max-width: 980px) { .smartgrid { grid-template-columns: minmax(0, 1fr); } }
+.bigstat { font-size: 22px; font-weight: 700; }
+.wchip.neg { background: #fde8e7; }
+@media (prefers-color-scheme: dark) { .wchip.neg { background: #3b1d1c; } }
+
 /* holdings report */
 #reportPanel { margin-top: 20px; }
 .rsum { border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 16px; align-items: end; }
@@ -178,6 +198,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .rtable td.c-ret { grid-column: 2; grid-row: 2; }
   .rtable td.c-ltp { grid-column: 1 / -1; grid-row: 3; text-align: left; }
   .rtable td.c-ltp .sub { display: inline; margin-left: 6px; }
+  .rtable td.c-tp { grid-column: 1; grid-row: 4; text-align: left; }
+  .rtable td.c-net { grid-column: 2; grid-row: 4; }
   .rtable tfoot tr { border-bottom: 0; }
   .rtable .fn { max-width: none; }
 }
@@ -422,6 +444,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     <div class="panel-head"><h2 id="repTitle">Holdings</h2><p id="repTime"></p></div>
     <div class="rsum" id="repSum"></div>
     <p class="rnote" id="repNote"></p>
+    <p class="rnote" id="repProfit"></p>
     <div class="rbar">
       <h3 id="repCount">Your ETFs</h3>
       <label>Sort by <select id="repSort" autocomplete="off">
@@ -432,6 +455,15 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       </select></label>
     </div>
     <div class="scroll"><table class="rtable" id="repTable"></table></div>
+  </section>
+
+  <section class="panel" id="watchPanel" aria-labelledby="watchTitle" hidden>
+    <div class="panel-head"><h2 id="watchTitle">Today's market watch</h2><p id="watchTime"></p></div>
+    <div class="wstat" id="watchStat"></div>
+    <div class="scroll"><table id="watchEtfs"></table></div>
+    <h3 class="subhead">Orders</h3>
+    <div class="scroll"><table id="watchOrders"></table></div>
+    <details><summary class="hint" style="cursor:pointer;margin-top:10px">What happened today</summary><ul class="events" id="watchEvents"></ul></details>
   </section>
 
   <section class="panel" id="investPanel" aria-labelledby="invTitle" hidden>
@@ -498,6 +530,21 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       <div class="scroll"><table id="watch"></table></div>
     </section>
 
+    <section class="panel full" id="smartPanel" hidden>
+      <div class="panel-head"><h2>Smart trading: tested after all charges and tax</h2><p id="smartNote"></p></div>
+      <div class="smartgrid">
+        <div>
+          <h3 class="subhead" style="margin-top:0">Buying near the low, selling near the high</h3>
+          <div id="smartTiming"></div>
+        </div>
+        <div>
+          <h3 class="subhead" style="margin-top:0" id="tpTitle">Take-profit rule vs just holding</h3>
+          <div class="scroll"><table id="smartTP"></table></div>
+          <p class="hint" id="smartTPNote" style="margin-top:8px"></p>
+        </div>
+      </div>
+    </section>
+
     <section class="panel full" id="rankPanel" hidden>
       <div class="panel-head"><h2>Bot's ETF ranking</h2><p id="rankNote"></p></div>
       <div class="scroll"><table id="ranking"></table></div>
@@ -511,6 +558,8 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
         <div>
           <p class="hint" style="margin:0 0 6px">What the model looks at, with the weights it learned</p>
           <div class="weights" id="weights"></div>
+          <details style="margin:0 0 12px"><summary class="hint" style="cursor:pointer">How strongly each indicator predicted the next month (training years)</summary>
+            <div class="scroll"><table id="indTable"></table></div></details>
           <div class="scroll"><table id="modelTable"></table></div>
         </div>
         <div>
@@ -681,7 +730,10 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     } else if (d.price_error) {
       $("headline").textContent = "The last run couldn't get prices.";
     } else {
-      $("headline").textContent = `Next check ${fmtDT(sch.next_run)}.`;
+      const w = d.watch, today = (d.generated_at || "").slice(0, 10);
+      if (sch.watch && w && w.date === today && w.status === "watching") $("headline").textContent = `Watching the market now (${sch.watch_window}).`;
+      else if (sch.watch) $("headline").textContent = `Next market watch ${fmtDT(sch.next_run)}.`;
+      else $("headline").textContent = `Next check ${fmtDT(sch.next_run)}.`;
     }
     const bits = [];
     if (sch.next_sip) bits.push(`Next SIP ${fmtDate(sch.next_sip, { weekday: "short", day: "numeric", month: "short" })} (${(d.settings?.sip?.amount ?? 0).toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 })})`);
@@ -692,6 +744,8 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
 
     renderTape(d);
     renderReport(d);
+    renderWatchToday(d.watch, d);
+    renderSmart(d.timing, d);
     renderChart(d.series || {});
     renderHoldings(d.holdings || []);
     renderInsights(d);
@@ -754,24 +808,39 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       block("1D returns", money(s.day_change, true), pctS(s.day_change_pct), signCls(s.day_change)));
     $("repNote").textContent = (d.mode === "paper" ? "Paper money. " : "") + `Cash not yet invested ${inr(s.cash)}` +
       (s.starting_cash ? ` · holdings + cash ${inr(s.total)} (${pctS((s.total / s.starting_cash - 1) * 100).slice(1, -1)} on ${inr(s.starting_cash)})` : "");
+    const pf = d.profits;
+    $("repProfit").textContent = pf ? [
+      `If you sold everything today you'd pay ${inr(pf.if_sold_charges, 0)} in charges and ≈${inr(pf.if_sold_tax, 0)} tax, and keep ${money(pf.if_sold_net, true)}`,
+      `charges paid so far ${inr(pf.charges_paid, 2)}`,
+      pf.realised_net ? `profit booked ${money(pf.realised_net, true)} after ≈${inr(pf.tax_booked, 0)} tax` : null,
+      `invested this week ${inr(pf.week_spent)} of ${inr(pf.week_limit)}`,
+      Object.keys(pf.redeploy || {}).length ? `waiting to buy back: ${Object.entries(pf.redeploy).map(([k, v]) => `${k} ${inr(v.amount)}`).join(", ")}` : null,
+      (pf.carry || []).length ? `postponed buys: ${pf.carry.map((c) => `${c.symbol} ${inr(c.amount)}`).join(", ")}` : null,
+    ].filter(Boolean).join(" · ") + "." : "";
     const rows = (d.holdings || []).filter((r) => r.units > 0);
     $("repCount").textContent = `Your ETFs (${rows.length})`;
     const key = { value: (r) => -r.value, ret: (r) => -(r.gain_pct ?? -1e9), day: (r) => -(r.day_pct ?? -1e9), name: (r) => r.symbol }[repSort];
     rows.sort((a, b) => { const x = key(a), y = key(b); return typeof x === "string" ? x.localeCompare(y) : x - y; });
     if (!rows.length) { $("repTable").replaceChildren(el("tbody", {}, el("tr", {}, el("td", { class: "empty" }, "No holdings yet. The first SIP will buy them.")))); return; }
     $("repTable").replaceChildren(
-      el("thead", {}, el("tr", {}, el("th", {}, "ETF"), el("th", {}, "Units · Avg price"), el("th", { class: "r" }, "Market price (1D)"), el("th", { class: "r" }, "Returns (%)"), el("th", { class: "r" }, "Current (Invested)"))),
+      el("thead", {}, el("tr", {}, el("th", {}, "ETF"), el("th", {}, "Units · Avg price"), el("th", { class: "r" }, "Market price (1D)"), el("th", { class: "r" }, "Returns (%)"), el("th", { class: "r" }, "Current (Invested)"),
+        el("th", { class: "r" }, DATA.profits?.target ? `Sells at (${DATA.profits.target}% after costs)` : "Take profit"), el("th", { class: "r" }, "If sold now, you keep"))),
       el("tbody", {}, rows.map((r) => el("tr", {},
         el("td", { class: "c-name" }, el("span", { class: "nm" }, r.symbol), r.role === "pick" ? el("span", { class: "tagpick" }, "Bot pick") : null, r.fund ? el("div", { class: "fn" }, r.fund) : null),
         el("td", { class: "c-units" }, `${r.units} unit${r.units === 1 ? "" : "s"} · Avg ${inr(r.avg_price, 2)}`),
         el("td", { class: "r c-ltp" }, `LTP ${inr(r.price, 2)}`, el("span", { class: "sub " + signCls(r.day_change) }, `1D ${money(r.day_change, true)} ${pctS(r.day_pct)}`)),
         el("td", { class: "r c-ret " + signCls(r.gain) }, `${money(r.gain, true)} `, el("span", { class: "sub" }, pctS(r.gain_pct))),
-        el("td", { class: "r c-cur" }, el("b", {}, inr(r.value)), el("span", { class: "sub" }, `(${inr(r.invested)})`))))),
+        el("td", { class: "r c-cur" }, el("b", {}, inr(r.value)), el("span", { class: "sub" }, `(${inr(r.invested)})`)),
+        el("td", { class: "r c-tp" }, r.tp_trigger ? [`Sells at ${inr(r.tp_trigger, 2)}`, el("span", { class: "sub" }, `${r.tp_to_pct > 0 ? "+" : ""}${(r.tp_to_pct ?? 0).toFixed(1)}% from now`)]
+          : el("span", { class: "sub" }, !DATA.profits?.target ? "Off" : r.tp_applies === false ? "Not sold for profit (safe ETF)" : "–")),
+        el("td", { class: "r c-net " + signCls(r.if_sold_net) }, r.if_sold_net != null ? [money(r.if_sold_net, true), el("span", { class: "sub" }, `${pctS(r.if_sold_net_pct)} after ${inr(r.if_sold_charges, 0)} charges, ≈${inr(r.if_sold_tax, 0)} tax`)] : "–")))),
       el("tfoot", {}, el("tr", {},
         el("td", { class: "c-name" }, "Total"), el("td", { class: "c-units" }, ""),
         el("td", { class: "r c-ltp " + signCls(s.day_change) }, `1D ${money(s.day_change, true)} ${pctS(s.day_change_pct)}`),
         el("td", { class: "r c-ret " + signCls(s.gain) }, `${money(s.gain, true)} `, el("span", { class: "sub" }, pctS(s.gain_pct))),
-        el("td", { class: "r c-cur" }, inr(s.value), el("span", { class: "sub" }, `(${inr(s.invested)})`)))));
+        el("td", { class: "r c-cur" }, inr(s.value), el("span", { class: "sub" }, `(${inr(s.invested)})`)),
+        el("td", { class: "r c-tp" }, ""),
+        el("td", { class: "r c-net " + signCls(DATA.profits?.if_sold_net) }, DATA.profits ? money(DATA.profits.if_sold_net, true) : ""))));
   }
 
   function renderChart(series) {
@@ -886,6 +955,13 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       ["Bot picks", st.picker?.enabled ? (DATA.picks?.guard?.active ? `Paused (${st.picker.satellite_pct}% goes to core)` : `${st.picker.satellite_pct}% of SIP, top ${st.picker.top_n}`) : "Off"],
       ["Safety rule", st.picker?.enabled ? (st.picker.safety_rule === false ? "Off" : DATA.picks?.guard?.active ? "On, picks paused" : "On, picks allowed") : "–"],
       ["News brake", st.news?.enabled ? `On, at ${st.news.brake_score}` : "Off"],
+      ["Take profit", !st.trading?.take_profit ? "Off" : st.trading.take_profit_auto ? (DATA.profits?.target ? `Auto: sell at ≥${DATA.profits.target}% after costs` : "Auto: holding did best, no profit sales")
+        : `Sell at ≥${st.trading.take_profit_pct}% after charges and tax`],
+      ["Buy back", st.trading?.take_profit ? `After a ${st.trading.rebuy_dip_pct}% dip, else next SIP after ${st.trading.rebuy_max_days} days` : "–"],
+      ["Market watch", st.trading?.intraday ? `${st.trading.start}–${st.trading.end}, buys near the low` : "Off (trades at once)"],
+      ["Risk checks", st.trading?.risk_checks === false ? "Off" : "On, every minute"],
+      ["Stop loss", st.trading?.stop_loss_pct > 0 ? `Sell after ${st.trading.stop_loss_pct}% loss` : "Off (never sells at a loss)"],
+      ["Most per week", inr(st.risk?.max_weekly_spend)],
       ["Real orders", st.live_trading_enabled ? "Allowed" : "Off (paper only)"],
     ];
     $("rules").replaceChildren(...pairs.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
@@ -935,6 +1011,89 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
           el("div", { class: "signal" }, a.signal + (a.role === "equity" && a.dip_trigger_price ? ` (trigger ${inr(a.dip_trigger_price, 2)})` : ""))),
         el("td", {}, spark(a))
       ))));
+  }
+
+  function renderWatchToday(w, d) {
+    const panel = $("watchPanel");
+    const today = (d.generated_at || "").slice(0, 10);
+    if (!w || !d.schedule?.watch) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const isToday = w.date === today;
+    const st = isToday ? w.status : "last watch";
+    $("watchTitle").textContent = isToday ? "Today's market watch" : `Last market watch (${fmtDate(w.date, { day: "numeric", month: "short" })})`;
+    $("watchTime").textContent = w.updated ? "Updated " + fmtDT(w.updated) : "";
+    const p = w.params || {}, mk = w.market || {};
+    $("watchStat").replaceChildren(
+      el("span", {}, "Status: ", el("b", {}, st === "watching" ? "watching now" : st)),
+      el("span", {}, `Buys on a ${p.rebound_pct}% bounce off the day's low · sells on a ${p.pullback_pct}% slip from the high${p.trained ? " (learned)" : ""}`),
+      el("span", {}, "Market risk: ", el("span", { class: "rk " + (mk.label || "Low") }, mk.label || "–"),
+        mk.nifty_chg != null ? ` Nifty ${mk.nifty_chg > 0 ? "+" : ""}${mk.nifty_chg}%` : "", mk.vix_chg != null ? ` · VIX ${mk.vix_chg > 0 ? "+" : ""}${mk.vix_chg}%` : ""));
+    const syms = Object.entries(w.symbols || {});
+    $("watchEtfs").replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", {}, "ETF"), el("th", { class: "num" }, "Price"), el("th", { class: "num" }, "Today"), el("th", { class: "num" }, "Low · High so far"),
+        el("th", { class: "num" }, "Usual daily move"), el("th", {}, "Risk"))),
+      el("tbody", {}, syms.length ? syms.map(([k, v]) => el("tr", {},
+        el("td", { class: "sym" }, k), el("td", { class: "num" }, inr(v.price, 2)), el("td", { class: "num " + signCls(v.chg_pct) }, pct(v.chg_pct, 2)),
+        el("td", { class: "num" }, `${inr(v.low, 2)} · ${inr(v.high, 2)}`), el("td", { class: "num" }, `±${(v.usual_move_pct ?? 0).toFixed(1)}%`),
+        el("td", {}, el("span", { class: "rk " + v.risk.label }, v.risk.label), v.risk.reasons?.length ? el("div", { class: "role" }, v.risk.reasons.join("; ")) : null)))
+        : [el("tr", {}, el("td", { class: "empty" }, "No orders to watch."))]));
+    const os = w.orders || [];
+    const label = { waiting: "Waiting", armed: "Target reached", filled: "Done", postponed: "Postponed", "not reached": "Target not reached", paused: "Paused", failed: "Failed", skipped: "Skipped" };
+    $("watchOrders").replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", {}, "ETF"), el("th", {}, "Order"), el("th", {}, "Status"), el("th", {}, "Detail"))),
+      el("tbody", {}, os.length ? os.map((o) => el("tr", {},
+        el("td", { class: "sym" }, o.symbol),
+        el("td", {}, `${o.side === "BUY" ? "Buy" : "Sell"} · ${o.reason}${o.trigger ? ` (target ${inr(o.trigger, 2)})` : ""}`),
+        el("td", {}, el("span", { class: "ostat " + o.status.replace(" ", "-") }, label[o.status] || o.status), o.filled_price ? el("div", { class: "role" }, `${o.qty} at ${inr(o.filled_price, 2)}, ${o.filled_time}`) : null),
+        el("td", { class: "role" }, o.note || "")))
+        : [el("tr", {}, el("td", { class: "empty" }, "No orders today."))]));
+    $("watchEvents").replaceChildren(...(w.events || []).slice().reverse().map((e) => el("li", {}, el("time", {}, e.time), el("span", {}, e.text))));
+  }
+
+  function renderSmart(t, d) {
+    const panel = $("smartPanel");
+    if (!t || (!t.intraday && !t.take_profit)) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const it = t.intraday || {};
+    const box = $("smartTiming");
+    if (it.buy) {
+      const saved = it.buy.saving_vs_1030_pct;
+      box.replaceChildren(
+        el("p", { class: "hint", style: "margin:0 0 10px" }, `Learned from ${it.days} days of 5-minute prices; checked on the last ${it.days > 30 ? 20 : "few"} days it never saw.`),
+        el("div", { class: "bigstat " + signCls(saved) }, `${saved >= 0 ? "" : "−"}${Math.abs(saved).toFixed(2)}% ${saved >= 0 ? "cheaper" : "dearer"}`),
+        el("p", { style: "margin:2px 0 12px" }, `buying than at 10:30 (the old way). It waits for a ${it.rebound_pct}% bounce off the day's low.`),
+        el("dl", { class: "facts" },
+          el("dt", {}, "Buy price vs the day's average"), el("dd", {}, pct(it.buy.test_vs_vwap_pct, 2)),
+          el("dt", {}, "Buy price above the day's low"), el("dd", {}, `${(it.buy.test_above_low_pct ?? 0).toFixed(2)}%`),
+          el("dt", {}, "Buying at 10:30 vs the average"), el("dd", {}, pct(it.buy.test_1030_vs_vwap_pct, 2)),
+          el("dt", {}, `Sell price vs the day's average (${it.pullback_pct}% slip)`), el("dd", {}, pct(it.sell.test_vs_vwap_pct, 2)),
+          el("dt", {}, "Sell price below the day's high"), el("dd", {}, `${(it.sell.test_below_high_pct ?? 0).toFixed(2)}%`)),
+        el("p", { class: "hint", style: "margin-top:8px" }, it.note || ""));
+    } else {
+      box.replaceChildren(el("p", { class: "hint" }, it.error ? `Not trained yet: ${it.error}` : "Not trained yet: it learns from 5-minute prices on the first market watch."));
+    }
+    const tp = t.take_profit || {};
+    $("tpTitle").textContent = `${d.settings?.trading?.take_profit_pct ?? 5}% take-profit rule vs just holding`;
+    if (tp.windows) {
+      const ws = Object.entries(tp.windows);
+      const row = (label, f) => el("tr", {}, el("td", {}, label), ...ws.flatMap(([, w]) => [el("td", { class: "num" }, f(w.sip_only)), el("td", { class: "num" }, f(w.take_profit))]));
+      $("smartTP").replaceChildren(
+        el("thead", {}, el("tr", {}, el("th", {}, ""), ...ws.map(([k, w]) => el("th", { class: "num", colspan: 2 }, `${k === "long" ? "Last " + w.years + " years" : "Last 2 years"}`))),
+          el("tr", {}, el("th", {}, ""), ...ws.flatMap(() => [el("th", { class: "num" }, "Just hold"), el("th", { class: "num" }, "Take profit")]))),
+        el("tbody", {},
+          row("Money put in", (x) => inr(x.invested)),
+          row("Worth after all charges and tax", (x) => inr(x.final_after_tax)),
+          row("Profit", (x) => money(x.profit, true)),
+          row("Yearly return (XIRR)", (x) => x.xirr_pct != null ? pct(x.xirr_pct, 1) : "–"),
+          row("Sales", (x) => x.sells),
+          row("Charges", (x) => inr(x.charges)),
+          row("Tax", (x) => inr(x.tax))));
+      $("smartTPNote").textContent = tp.note + (tp.best_target ? ` On the same years, the best target would have been ${tp.best_target}%.` : "");
+      $("smartNote").textContent = tp.helps === false ? "Taking profits earned less than holding" : tp.helps ? "Taking profits helped" : "";
+    } else {
+      $("smartTP").replaceChildren(el("tr", {}, el("td", { class: "empty" }, tp.error ? `Not tested yet: ${tp.error}` : "Not tested yet.")));
+      $("smartTPNote").textContent = "";
+    }
   }
 
   function etfCard(it) {
@@ -1031,7 +1190,16 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     panel.hidden = false;
     const names = m.features || {};
     $("modelNote").textContent = m.status === "trained" ? `Trained ${fmtDate(m.trained_at, { day: "numeric", month: "short", year: "numeric" })} · ${m.grid_size} weight sets tested` : (m.note || "Default weights");
-    $("weights").replaceChildren(...Object.entries(m.weights).map(([k, w]) => el("span", { class: "wchip" + (w ? "" : " off") }, (names[k] || k) + (w > 1 ? ` ×${w}` : ""))));
+    const signed = m.version >= 2;
+    $("weights").replaceChildren(...Object.entries(m.weights).filter(([, w]) => w).map(([k, w]) => el("span", { class: "wchip" + (signed && w < 0 ? " neg" : ""), title: signed ? (w > 0 ? "higher is better" : "lower is better") : "" },
+      `${names[k] || k}${signed ? (w > 0 ? " ↑" : " ↓") : ""}${Math.abs(w) !== 1 ? ` ×${Math.abs(w)}` : ""}`)));
+    const ind = m.indicators || {};
+    $("indTable").replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", {}, "Indicator"), el("th", { class: "num" }, "Strength (IC)"), el("th", { class: "num" }, "Consistency (t)"), el("th", {}, "Used"))),
+      el("tbody", {}, Object.entries(ind).sort((a, b) => Math.abs(b[1].t) - Math.abs(a[1].t)).map(([k, v]) => el("tr", {},
+        el("td", {}, names[k] || k), el("td", { class: "num " + signCls(v.ic) }, (v.ic > 0 ? "+" : "") + v.ic.toFixed(3)), el("td", { class: "num" }, v.t.toFixed(1)),
+        el("td", {}, m.weights[k] ? (m.weights[k] > 0 ? "Yes, higher is better" : "Yes, lower is better") : el("span", { class: "role" }, v.months ? "No" : "No data"))))));
+    if (m.method) $("modelNote").textContent += ` · chose: ${m.method === "grid" ? "momentum and trend mix" : "indicator strength " + m.method.replace("indicators ", "")}`;
     const rowsDef = [
       ["Bot's picks, training years", m.train, m.train && `${fmtDate(m.train.from, { month: "short", year: "numeric" })}–${fmtDate(m.train.to, { month: "short", year: "numeric" })}`],
       ["Nifty 50, training years", m.benchmark_train],
@@ -1108,12 +1276,13 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       el("tbody", {}, dates.slice(0, 6).map((d) => {
         const list = groups.get(d);
         const fails = list.filter(isFailed).length;
-        const reasons = [...new Set(list.flatMap((r) => String(r.reason || "").split(" + ")).map((x) => x.startsWith("dip") ? "Dip top-up" : x === "SIP" ? "SIP" : x === "rebalance" ? "Rebalance" : x === "test" ? "Test order" : x).filter(Boolean))];
+        const reasons = [...new Set(list.flatMap((r) => String(r.reason || "").split(" + ")).map((x) => x.startsWith("dip") ? "Dip top-up" : x === "SIP" ? "SIP" : x === "rebalance" ? "Rebalance" : x === "test" ? "Test order" : x.startsWith("take profit") ? "Take profit" : x.startsWith("buy back") ? "Buy back" : x.includes("postponed") ? "Postponed buy" : x).filter(Boolean))];
         return el("tr", {},
           el("td", { class: "when" }, fmtDate(d, { day: "numeric", month: "short", year: "numeric" }), el("span", {}, new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long" }))),
           el("td", { class: "chips" }, list.map((r) => el("span", { class: "tchip" + (r.side === "SELL" ? " sell" : "") + (isFailed(r) ? " fail" : ""), title: `${r.side === "BUY" ? "Bought" : "Sold"} ${r.qty} ${r.symbol} at ${inr(+r.limit_price, 2)} · ${r.status}` },
             el("b", {}, r.symbol), `${r.side === "SELL" ? "−" : ""}${r.qty} × ${inr(+r.limit_price, 2)}`))),
-          el("td", { class: "num amt" }, el("b", {}, inr(Math.abs(spent(list)))), el("div", { class: "role" }, `${list.length} order${list.length === 1 ? "" : "s"}`)),
+          el("td", { class: "num amt" }, el("b", {}, inr(Math.abs(spent(list)))), el("div", { class: "role" }, `${list.length} order${list.length === 1 ? "" : "s"}` +
+            (ok(list).some((r) => r.charges) ? ` · charges ${inr(ok(list).reduce((a, r) => a + (+r.charges || 0), 0), 2)}` : ""))),
           el("td", { class: "whys" }, reasons.map((x) => el("span", { class: "why" + (x === "Dip top-up" ? " dip" : x === "Rebalance" ? " rebalance" : "") }, x))),
           el("td", { class: "res nowrap " + (fails ? "neg" : "") }, fails ? `✕ ${fails} failed` : (DATA.mode === "live" ? "✓ Sent" : "✓ Filled (paper)")));
       })));
@@ -1123,12 +1292,14 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     const real = rows.filter((r) => !String(r.status || "").toLowerCase().startsWith("update"));
     if (!real.length) { t.replaceChildren(el("tr", {}, el("td", { class: "empty" }, "No trades yet."))); return; }
     t.replaceChildren(
-      el("thead", {}, el("tr", {}, el("th", {}, "Date"), el("th", {}, "Side"), el("th", {}, "ETF"), el("th", { class: "num" }, "Units"), el("th", { class: "num" }, "Price"), el("th", { class: "num" }, "Value"), el("th", {}, "Why"), el("th", {}, "Result"))),
+      el("thead", {}, el("tr", {}, el("th", {}, "Date"), el("th", {}, "Side"), el("th", {}, "ETF"), el("th", { class: "num" }, "Units"), el("th", { class: "num" }, "Price"), el("th", { class: "num" }, "Value"), el("th", { class: "num" }, "Charges"), el("th", { class: "num" }, "Net profit"), el("th", {}, "Why"), el("th", {}, "Result"))),
       el("tbody", {}, real.slice(0, 120).map((r) => el("tr", {},
         el("td", { class: "nowrap" }, fmtDate(r.date, { day: "numeric", month: "short", year: "numeric" })),
         el("td", {}, el("span", { class: "side " + (r.side === "BUY" ? "buy" : "sell") }, r.side === "BUY" ? "Buy" : "Sell")),
         el("td", { class: "sym" }, r.symbol), el("td", { class: "num" }, r.qty), el("td", { class: "num" }, inr(+r.limit_price, 2)),
-        el("td", { class: "num" }, inr(+r.value)), el("td", {}, r.reason), el("td", { class: "role nowrap" }, r.status)))));
+        el("td", { class: "num" }, inr(+r.value)), el("td", { class: "num" }, r.charges !== "" && r.charges != null ? inr(+r.charges, 2) : "–"),
+        el("td", { class: "num " + (r.net_profit ? signCls(+r.net_profit) : "") }, r.net_profit ? money(+r.net_profit, true) : "–"),
+        el("td", {}, r.reason), el("td", { class: "role nowrap" }, (r.time ? r.time + " · " : "") + r.status)))));
   }
 
   function renderRuns(runs) {
@@ -1274,12 +1445,25 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
         numRow("One-time starting amount (₹)", d.picker, "initial_amount", { min: 0, step: 1000 }), numRow("Skip ETFs trading less than (₹ per day)", d.picker, "min_daily_value", { min: 0, step: 1000000 })),
       el("fieldset", {}, el("legend", {}, "News brake"), el("p", { class: "hint" }, "A very negative news day pauses new pick buys and dip top-ups. Mood runs from −1 to +1."),
         boolRow("News brake on", d.news, "enabled"), numRow("Brake when mood is at or below", d.news, "brake_score", { min: -1, max: 0, step: 0.05 })),
+      el("fieldset", {}, el("legend", {}, "Smart trading"), el("p", { class: "hint" }, "Profit is always worked out after Groww's charges and the tax on the gain."),
+        boolRow("Take profit", d.trading, "take_profit"), numRow("Sell when profit after charges and tax reaches (%)", d.trading, "take_profit_pct", { min: 1, max: 50, step: 0.5 }),
+        boolRow("Auto: use the target (or plain holding) that did best on the last 10 years instead", d.trading, "take_profit_auto"),
+        numRow("Buy back after a dip of (%)", d.trading, "rebuy_dip_pct", { min: 0.5, max: 20, step: 0.5 }), numRow("…or add to the next SIP after (days)", d.trading, "rebuy_max_days", { min: 1, max: 120 }),
+        boolRow("Market watch: buy near the day's low, sell near the high", d.trading, "intraday"),
+        boolRow("Use the bounce and slip learned from recent prices", d.trading, "use_trained"),
+        numRow("Default bounce before buying (%)", d.trading, "rebound_pct", { min: 0, max: 5, step: 0.05 }), numRow("Default slip before selling (%)", d.trading, "pullback_pct", { min: 0, max: 5, step: 0.05 }),
+        boolRow("Risk checks every minute", d.trading, "risk_checks"),
+        numRow("Stop loss after (%) loss, 0 = never sell at a loss", d.trading, "stop_loss_pct", { min: 0, max: 50, step: 1 }),
+        numRow("Skip buys whose charges exceed (%)", d.trading, "max_buy_charge_pct", { min: 0.1, max: 5, step: 0.1 })),
+      el("fieldset", {}, el("legend", {}, "Tax"), el("p", { class: "hint" }, "Used for gold, international and liquid ETFs. Equity ETFs use 20% (short term) and 12.5% (long term)."),
+        numRow("Your income tax slab (%)", d.tax, "slab_rate_pct", { min: 0, max: 45, step: 5 })),
       el("fieldset", {}, el("legend", {}, "Safety limits"),
+        numRow("Most invested per week (₹)", d.risk, "max_weekly_spend", { min: 500, step: 500 }),
         numRow("Largest single order (₹)", d.risk, "max_order_value", { min: 100, step: 500 }), numRow("Most spent per day (₹)", d.risk, "max_daily_spend", { min: 100, step: 500 }),
         numRow("Cash to leave untouched (₹)", d.risk, "min_cash_reserve", { min: 0, step: 500 }), numRow("Limit price buffer (%)", d.risk, "limit_buffer_pct", { min: 0, max: 2, step: 0.1 }),
         numRow("Skip an ETF that jumped more than (%)", d.risk, "max_price_jump_pct", { min: 1, max: 30 }), numRow("Most orders per run", d.risk, "max_orders_per_run", { min: 1, max: 20 })),
       el("fieldset", {}, el("legend", {}, "Paper money"),
-        numRow("Starting cash (₹)", d.paper, "starting_cash", { min: 1000, step: 1000 }), numRow("Charges per trade (%)", d.paper, "cost_pct", { min: 0, max: 2, step: 0.05 }),
+        numRow("Starting cash (₹)", d.paper, "starting_cash", { min: 1000, step: 1000 }),
         el("p", { class: "hint", style: "margin-top:8px" }, "Real-money trading can only be switched on from your own server, never from this page.")),
       el("div", { id: "settingsErr", class: "err" }),
       el("div", { id: "yamlOut" })
@@ -1302,11 +1486,13 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       if (d.picker.top_n < 1 || d.picker.keep_rank < d.picker.top_n) errs.push("Number of picks must be at least 1, and 'keep while ranked within' at least the number of picks.");
     }
     if (d.news && (d.news.brake_score < -1 || d.news.brake_score > 0)) errs.push("News brake level must be between −1 and 0.");
+    if (d.trading && !(d.trading.take_profit_pct > 0)) errs.push("Take-profit level must be above 0%.");
+    if (d.risk && !(d.risk.max_weekly_spend > 0)) errs.push("Most invested per week must be above 0.");
     return errs;
   }
 
   function toYaml(d) {
-    const v = (x) => typeof x === "boolean" ? String(x) : String(x);
+    const v = (x) => Array.isArray(x) ? `[${x.join(", ")}]` : typeof x === "boolean" ? String(x) : String(x);
     const sec = (name, obj, keys) => `${name}:\n` + keys.map((k) => `  ${k}: ${v(obj[k])}`).join("\n") + "\n";
     return [
       "# Edited from the dashboard. config.example.yaml explains every setting.",
@@ -1323,12 +1509,15 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       sec("trend_filter", d.trend_filter, ["enabled", "ma_days"]),
       sec("dip_topup", d.dip_topup, ["enabled", "ma_days", "dip_pct", "amount", "max_per_month", "min_gap_days"]),
       sec("rebalance", d.rebalance, ["allow_sell", "band_pct"]),
-      sec("risk", d.risk, ["max_order_value", "max_daily_spend", "min_cash_reserve", "limit_buffer_pct", "max_price_jump_pct", "max_orders_per_run"]),
+      sec("risk", { max_weekly_spend: 15000, ...d.risk }, ["max_order_value", "max_daily_spend", "max_weekly_spend", "min_cash_reserve", "limit_buffer_pct", "max_price_jump_pct", "max_orders_per_run"]),
       sec("paper", d.paper, ["starting_cash", "cost_pct"]),
       sec("alerts", d.alerts || { telegram: false }, ["telegram"]),
       sec("picker", { enabled: true, satellite_pct: 30, initial_amount: 0, top_n: 3, keep_rank: 6, min_buy: 1000, min_daily_value: 10000000, retrain_days: 30, safety_rule: true, universe_file: "universe.yaml", regime_index: "^NSEI", vix_index: "^INDIAVIX", ...(d.picker || {}) },
         ["enabled", "satellite_pct", "initial_amount", "top_n", "keep_rank", "min_buy", "min_daily_value", "retrain_days", "safety_rule", "universe_file", "regime_index", "vix_index"]),
       sec("news", { enabled: true, brake_score: -0.35, min_headlines: 8, ...(d.news || {}) }, ["enabled", "brake_score", "min_headlines"]),
+      ...(d.trading ? [sec("trading", d.trading, Object.keys(d.trading))] : []),
+      ...(d.tax ? [sec("tax", d.tax, Object.keys(d.tax))] : []),
+      ...(d.charges ? [sec("charges", d.charges, Object.keys(d.charges))] : []),
     ].join("\n");
   }
 

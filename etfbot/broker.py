@@ -8,13 +8,15 @@ from .strategy import Intent
 
 
 class PaperBroker:
-    """Simulates fills at the limit price, with an approximate cost for brokerage and charges."""
+    """Simulates fills at the limit price, charging Groww's real delivery charges (see charges.py)."""
 
     mode = "paper"
 
     def __init__(self, cfg: Config, state: State):
+        from .trader import tax_classes
         self.cfg = cfg
         self.state = state
+        self.classes = tax_classes(cfg)
         if state.paper_cash is None:
             state.paper_cash = float(cfg.paper.starting_cash)
 
@@ -28,20 +30,24 @@ class PaperBroker:
         return float(self.state.paper_cash)
 
     def place(self, it: Intent) -> dict:
-        cost = it.value * self.cfg.paper.cost_pct / 100
+        from .charges import order_charges
         h = self.state.paper_holdings.setdefault(it.symbol, {"qty": 0, "avg": 0.0})
+        if it.side == "SELL":
+            it.qty = min(it.qty, h["qty"])
+            if it.qty <= 0:
+                return {"status": "REJECTED", "order_id": "", "note": "nothing to sell", "charges": None}
+        ch = order_charges(it.side, it.value, self.classes.get(it.symbol, "equity"), self.cfg.charges)
         if it.side == "BUY":
-            if it.value + cost > self.state.paper_cash + 1e-6:
-                return {"status": "REJECTED", "order_id": "", "note": "not enough paper cash"}
+            if it.value + ch["total"] > self.state.paper_cash + 1e-6:
+                return {"status": "REJECTED", "order_id": "", "note": "not enough paper cash", "charges": None}
             new_qty = h["qty"] + it.qty
             h["avg"] = round((h["qty"] * h["avg"] + it.value) / new_qty, 4)
             h["qty"] = new_qty
-            self.state.paper_cash = round(self.state.paper_cash - it.value - cost, 2)
+            self.state.paper_cash = round(self.state.paper_cash - it.value - ch["total"], 2)
         else:
-            sell_qty = min(it.qty, h["qty"])
-            h["qty"] -= sell_qty
-            self.state.paper_cash = round(self.state.paper_cash + sell_qty * it.limit_price - cost, 2)
-        return {"status": "FILLED (paper)", "order_id": "", "note": f"costs ₹{cost:.2f}"}
+            h["qty"] -= it.qty
+            self.state.paper_cash = round(self.state.paper_cash + it.value - ch["total"], 2)
+        return {"status": "FILLED (paper)", "order_id": "", "note": "", "charges": ch}
 
     def order_status(self, order_id: str) -> dict:
         return {"status": "FILLED (paper)", "filled_qty": None, "note": ""}

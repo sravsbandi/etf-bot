@@ -35,12 +35,15 @@ def _next_weekday(d: date) -> date:
     return d
 
 
-def next_run(now: datetime) -> datetime:
+def next_run(now: datetime, at: time = RUN_TIME, until: time | None = None) -> datetime:
+    """Next start of a run. With `until` (market watch), a watch in progress counts as now."""
     d = now.date()
-    if d.weekday() >= 5 or now.time() >= RUN_TIME:
+    if d.weekday() < 5 and until and at <= now.time() < until:
+        return now.replace(second=0, microsecond=0)
+    if d.weekday() >= 5 or now.time() >= (until or at):
         d += timedelta(days=1)
     d = _next_weekday(d)
-    return datetime.combine(d, RUN_TIME, tzinfo=now.tzinfo)
+    return datetime.combine(d, at, tzinfo=now.tzinfo)
 
 
 def next_sip(cfg: Config, today: date, last_sip_month: str | None) -> tuple[str | None, str]:
@@ -100,7 +103,7 @@ def value_series(trades: list[dict], closes: dict[str, pd.Series], start_cash: f
     for d in all_dates:
         for t in by_date.get(d, []):
             q, v = int(float(t["qty"])), float(t["value"])
-            cost = v * cost_pct / 100
+            cost = float(t["charges"]) if t.get("charges") not in (None, "") else v * cost_pct / 100
             if t["side"] == "BUY":
                 qty[t["symbol"]] = qty.get(t["symbol"], 0) + q
                 invested += v
@@ -118,11 +121,51 @@ def value_series(trades: list[dict], closes: dict[str, pd.Series], start_cash: f
 
 
 def settings_snapshot(cfg: Config) -> dict:
-    d = {k: asdict(getattr(cfg, k)) for k in ("sip", "trend_filter", "dip_topup", "rebalance", "risk", "paper", "alerts", "picker", "news")}
+    d = {k: asdict(getattr(cfg, k)) for k in ("sip", "trend_filter", "dip_topup", "rebalance", "risk", "paper", "alerts", "picker",
+                                              "news", "charges", "tax", "trading")}
     d["etfs"] = [asdict(e) for e in cfg.etfs]
     d["live_trading_enabled"] = cfg.live_trading_enabled
     d["price_source"] = cfg.price_source
     return d
+
+
+def _hhmm(s: str) -> time:
+    h, m = str(s).split(":")
+    return time(int(h), int(m))
+
+
+def _load_json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    except Exception:
+        return None
+
+
+def profit_view(cfg: Config, rows: list, trades: list, state, today: date) -> dict:
+    """For each holding: what selling it now would leave after charges and tax, and the take-profit price."""
+    from .trader import effective_target, position_check, roles, tax_classes
+    rl, tc = roles(cfg), tax_classes(cfg)
+    target = effective_target(cfg)
+    tot = {"net": 0.0, "charges": 0.0, "tax": 0.0}
+    for r in rows:
+        if not r["units"] or not r["price"]:
+            continue
+        chk = position_check(cfg, r["symbol"], int(r["units"]), float(r["price"]), trades, today, state,
+                             tc.get(r["symbol"], "equity"), r.get("avg_price") or None, target)
+        applies = bool(target) and rl.get(r["symbol"]) not in cfg.trading.take_profit_skip_roles
+        r.update({"if_sold_net": chk["net_profit"], "if_sold_net_pct": chk["net_pct"], "if_sold_charges": chk["charges"]["total"],
+                  "if_sold_tax": chk["tax"], "tp_trigger": chk["trigger"] if applies else None,
+                  "tp_to_pct": chk["to_trigger_pct"] if applies else None, "tp_applies": applies,
+                  "tax_class": tc.get(r["symbol"], "equity")})
+        tot["net"] += chk["net_profit"]
+        tot["charges"] += chk["charges"]["total"]
+        tot["tax"] += chk["tax"]
+    realised = sum(float(t["net_profit"]) for t in trades if t.get("net_profit") not in (None, "") and _filled(t))
+    paid = sum(float(t["charges"]) for t in trades if t.get("charges") not in (None, "") and _filled(t))
+    return {"if_sold_net": round(tot["net"], 2), "if_sold_charges": round(tot["charges"], 2), "if_sold_tax": round(tot["tax"], 2),
+            "charges_paid": round(paid, 2), "tax_booked": round(state.tax_est, 2), "realised_net": round(realised, 2),
+            "redeploy": state.redeploy, "extra_sip": state.extra_sip, "carry": state.carry, "target": target,
+            "auto": cfg.trading.take_profit_auto}
 
 
 ROLE_LABEL = {"equity": "Equity", "gold": "Gold", "safe": "Safe (liquid)"}
@@ -301,7 +344,7 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
                          "spark": [_r(x) for x in c.iloc[-120:].tolist()],
                          "spark_dates": [x.isoformat() for x in c.index[-120:]]})
 
-    trades = read_trades(store.ledger_file)
+    trades = store.rows()
     series = value_series(trades, closes, float(cfg.paper.starting_cash), cfg.paper.cost_pct) if mode == "paper" else {"dates": [], "value": [], "invested": [], "total": []}
     runs = read_runs(store.log_file)
     sip_date, sip_status = next_sip(cfg, today, state.last_sip_month)
@@ -368,6 +411,12 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
 
     buys = sum(float(r["value"]) for r in trades if _filled(r) and r["side"] == "BUY")
     invest = investing(cfg, snap if picks_on else {}, rows, analysis, sat, sip_date)
+    from .risk import week_spent
+    profits = profit_view(cfg, rows, trades, state, today)
+    profits["week_spent"] = round(week_spent(trades, today), 2)
+    profits["week_limit"] = cfg.risk.max_weekly_spend
+    watch = _load_json(cfg.state_path / f"watch_{mode}.json")
+    timing_info = _load_json(cfg.state_path / "timing.json")
     return {
         "generated_at": now.isoformat(timespec="minutes"),
         "mode": mode,
@@ -379,11 +428,17 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
                     "day_change_pct": _r(day_change / day_base * 100) if day_base else None,
                     "starting_cash": _r(cfg.paper.starting_cash) if mode == "paper" else None,
                     "trades": len([r for r in trades if _filled(r)]), "total_bought": _r(buys)},
-        "schedule": {"next_run": next_run(now).isoformat(timespec="minutes"), "next_sip": sip_date, "sip_status": sip_status,
+        "schedule": {"next_run": (next_run(now, _hhmm(cfg.trading.start), _hhmm(cfg.trading.end)) if cfg.trading.intraday
+                                  else next_run(now)).isoformat(timespec="minutes"),
+                     "watch": cfg.trading.intraday, "watch_window": f"{cfg.trading.start}–{cfg.trading.end}",
+                     "next_sip": sip_date, "sip_status": sip_status,
                      "last_run": state.last_run_date, "last_sip_month": state.last_sip_month,
                      "dip_count_this_month": state.dip_count if state.dip_month == today.strftime("%Y-%m") else 0},
         "holdings": rows,
         "investing": invest,
+        "profits": profits,
+        "watch": watch,
+        "timing": timing_info,
         "analysis": analysis,
         "series": series,
         "trades": trades[-300:][::-1],
