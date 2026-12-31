@@ -357,6 +357,26 @@ class Analysis:
     closes: dict = field(default_factory=dict)
     missing: list = field(default_factory=list)
     funds: dict = field(default_factory=dict)
+    guard: dict = field(default_factory=dict)
+
+
+def safety_check(cfg: Config, model: dict) -> dict:
+    """The safety rule: picks are paused while the trained model trails the Nifty 50 on the years it never trained on."""
+    t, b = (model or {}).get("test") or {}, (model or {}).get("benchmark_test") or {}
+    out = {"on": bool(cfg.picker.safety_rule), "active": False, "picks_cagr": t.get("cagr"), "nifty_cagr": b.get("cagr"),
+           "months": t.get("months", 0), "from": t.get("from"), "to": t.get("to")}
+    if not cfg.picker.safety_rule:
+        out["reason"] = "Safety rule is off: picks are bought whatever the backtest shows."
+    elif t.get("cagr") is None or b.get("cagr") is None or (t.get("months") or 0) < 12:
+        out["reason"] = "Not enough unseen test data to judge the picks yet, so they are allowed."
+    elif t["cagr"] < b["cagr"]:
+        out["active"] = True
+        out["reason"] = (f"On the last {t['months'] // 12 if t['months'] >= 24 else t['months']} {'years' if t['months'] >= 24 else 'months'} (not used for training) "
+                         f"the picks returned {t['cagr']:+.1f}% a year against {b['cagr']:+.1f}% for the Nifty 50. "
+                         "Until they beat it, the picks share of each SIP goes to your core ETFs and no new picks are bought.")
+    else:
+        out["reason"] = (f"The picks beat the Nifty 50 on the unseen test years ({t['cagr']:+.1f}% vs {b['cagr']:+.1f}% a year), so they are allowed.")
+    return out
 
 
 def model_path(cfg: Config) -> Path:
@@ -424,7 +444,7 @@ def analyze(cfg: Config, today: date, now: datetime, news_fetcher=None, retrain:
     rows.sort(key=lambda r: (r["rank"] is None, r["rank"] or 0, r["symbol"]))
     prices = {s: float(px[s].dropna().iloc[-1]) for s in px.columns if px[s].notna().any()}
     closes = {s: pd.Series(px[s].dropna().values, index=[d.date() for d in px[s].dropna().index]) for s in px.columns}
-    return Analysis(universe, rows, reg, news, model, prices, closes, missing, funds)
+    return Analysis(universe, rows, reg, news, model, prices, closes, missing, funds, safety_check(cfg, model))
 
 
 def _pct(x):
@@ -434,7 +454,7 @@ def _pct(x):
 def save_snapshot(cfg: Config, an: Analysis, now: datetime, held: dict) -> None:
     keep = set(held) | {r["symbol"] for r in an.ranking if r["rank"] and r["rank"] <= 10}
     snap = {"generated_at": now.isoformat(timespec="minutes"), "regime": an.regime, "news": an.news, "model": an.model,
-            "ranking": an.ranking, "missing": an.missing, "funds": an.funds,
+            "ranking": an.ranking, "missing": an.missing, "funds": an.funds, "guard": an.guard,
             "universe": {u["symbol"]: {"name": u.get("name", ""), "category": u.get("category", "")} for u in an.universe}, "prices": {k: round(v, 4) for k, v in an.prices.items()},
             "closes": {s: {"dates": [d.isoformat() for d in an.closes[s].index[-400:]], "values": [round(float(v), 4) for v in an.closes[s].values[-400:]]}
                        for s in keep if s in an.closes}}
@@ -464,8 +484,9 @@ class PickPlan:
 def plan(cfg: Config, an: Analysis, state, holdings: dict[str, int], sip_due: bool, rotation_due: bool) -> PickPlan:
     p = cfg.picker
     out = PickPlan()
-    out.sip_share = cfg.sip.amount * p.satellite_pct / 100 if (sip_due and cfg.sip.enabled) else 0.0
-    out.initial = p.initial_amount if not state.satellite_started else 0.0
+    guarded = bool(an.guard.get("active"))
+    out.sip_share = cfg.sip.amount * p.satellite_pct / 100 if (sip_due and cfg.sip.enabled and not guarded) else 0.0
+    out.initial = p.initial_amount if not state.satellite_started and not guarded else 0.0
     budget = max(0.0, state.satellite_cash) + out.sip_share + out.initial
     out.budget = budget
     buf = cfg.risk.limit_buffer_pct / 100
@@ -489,6 +510,10 @@ def plan(cfg: Config, an: Analysis, state, holdings: dict[str, int], sip_due: bo
     sold = {i.symbol for i in out.intents}
     kept = {s: q for s, q in held.items() if s not in sold}
 
+    if guarded:
+        out.notes.append("Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought"
+                         + (f" and the picks share of the SIP (₹{cfg.sip.amount * p.satellite_pct / 100:,.0f}) goes to your core ETFs." if sip_due and cfg.sip.enabled else "."))
+        return out
     if an.regime["label"] == "Risk-off":
         if budget >= p.min_buy:
             out.notes.append(f"Market situation is Risk-off: ₹{budget:,.0f} for picks waits until conditions improve.")

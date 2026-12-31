@@ -82,6 +82,7 @@ class Picker:
     min_buy: float = 1000              # smallest amount worth buying picks with
     min_daily_value: float = 10000000  # liquidity: average daily traded value (Rs 1 crore)
     retrain_days: int = 30             # re-learn the ranking weights this often
+    safety_rule: bool = True           # pause picks while they trail the Nifty 50 on the unseen test years
     universe_file: str = "universe.yaml"
     regime_index: str = "^NSEI"
     vix_index: str = "^INDIAVIX"

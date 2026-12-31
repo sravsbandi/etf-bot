@@ -132,7 +132,9 @@ def investing(cfg: Config, snap: dict, rows: list, analysis: list, sat: dict, si
     """The exact ETFs the bot puts money into: core ETFs, current picks, and the picks it will buy next."""
     p = cfg.picker
     picks_on = bool(snap) and p.enabled
-    sat_pct = p.satellite_pct if picks_on else 0.0
+    guard = (snap.get("guard") or {}) if picks_on else {}
+    guarded = bool(guard.get("active"))
+    sat_pct = p.satellite_pct if picks_on and not guarded else 0.0
     sip = cfg.sip.amount if cfg.sip.enabled else 0.0
     funds = snap.get("funds", {}) or {}
     uni = snap.get("universe", {}) or {}
@@ -169,7 +171,7 @@ def investing(cfg: Config, snap: dict, rows: list, analysis: list, sat: dict, si
 
     next_up = []
     if picks_on:
-        per = sat_pct / max(1, p.top_n)
+        per = sat_pct / max(1, p.top_n)    # 0 while the safety rule is on
         regime = (snap.get("regime") or {}).get("label")
         brake = (snap.get("news") or {}).get("brake")
         kept = []
@@ -180,6 +182,9 @@ def investing(cfg: Config, snap: dict, rows: list, analysis: list, sat: dict, si
                 status, tone = f"Will be sold at the next review: {str(r.get('reason') or 'no longer eligible').lower()}", "warn"
             elif rk > p.keep_rank:
                 status, tone = f"Will be sold at the next review: now ranked #{rk}, outside the top {p.keep_rank}", "warn"
+            elif guarded:
+                status, tone = f"Ranked #{rk} today: kept, but gets no new money while the safety rule is on", "warn"
+                kept.append(sym)
             else:
                 status, tone = f"Ranked #{rk} today: kept while it stays in the top {p.keep_rank}", "ok"
                 kept.append(sym)
@@ -192,18 +197,22 @@ def investing(cfg: Config, snap: dict, rows: list, analysis: list, sat: dict, si
             if sym in sat:
                 continue
             r = rank_rows[sym]
-            if regime == "Risk-off":
+            if guarded:
+                status, tone = "Paused by the safety rule: bought only once the picks beat the Nifty 50 on the unseen test years", "warn"
+            elif regime == "Risk-off":
                 status, tone = "On hold: market is Risk-off, so no new picks are bought", "warn"
             elif brake:
                 status, tone = "On hold today: the news brake is on", "warn"
             else:
                 status, tone = f"Ranked #{r['rank']} today: next pick to buy {when}", "next"
             next_up.append({**base(sym), "kind": "next", "role": "Next pick", "rank": r["rank"], "share_pct": _r(per),
-                            "sip_amount": _r(sip * per / 100), "status": status, "tone": tone,
+                            "sip_amount": _r(sip * per / 100), "status": status, "tone": tone, "paused": guarded,
+                            "would_get": _r(sip * p.satellite_pct / max(1, p.top_n) / 100),
                             "score": r.get("score"), "m12": r.get("m12"), "trend": r.get("trend")})
     core_pct = 100 - sat_pct
     return {"items": items, "next": next_up, "sip_amount": _r(sip), "sip_day": cfg.sip.day_of_month,
             "core_pct": _r(core_pct), "picks_pct": _r(sat_pct), "top_n": p.top_n if picks_on else 0,
+            "guard": guard or None, "picks_setting_pct": _r(p.satellite_pct) if picks_on else 0,
             "core_count": len([e for e in cfg.etfs if e.weight > 0])}
 
 
@@ -214,7 +223,8 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
     today = now.date()
     snap = snapshot or {}
     picks_on = cfg.picker.enabled and bool(snap)
-    sat_pct = cfg.picker.satellite_pct if picks_on else 0.0
+    guard = (snap.get("guard") or {}) if picks_on else {}
+    sat_pct = cfg.picker.satellite_pct if picks_on and not guard.get("active") else 0.0
     extra = {sym: pd.Series(v["values"], index=[date.fromisoformat(x) for x in v["dates"]]) for sym, v in snap.get("closes", {}).items()}
     sat = {sym: int(q) for sym, q in state.satellite_holdings.items() if int(q) > 0} if picks_on else {}
     for sym in sat:
@@ -302,6 +312,8 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
     if picks_on and snap.get("regime"):
         rg = snap["regime"]
         tops = [r["symbol"] for r in snap.get("ranking", []) if r.get("rank") and r["rank"] <= cfg.picker.top_n]
+        if guard.get("active"):
+            insights.append("Safety rule is on: " + guard.get("reason", ""))
         insights.append(f"Market situation: {rg['label']}. {rg['meaning']}")
         if tops:
             insights.append(f"The ranking model's top picks today: {', '.join(tops)}.")
@@ -386,7 +398,7 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
         "missing": (snap.get("missing", []) if picks_on else []),
         "picks": ({"holdings": [r for r in rows if r["role"] == "pick"], "waiting": _r(state.satellite_cash),
                    "satellite_pct": sat_pct, "top_n": cfg.picker.top_n, "keep_rank": cfg.picker.keep_rank,
-                   "next_review": sip_date, "last_review": state.last_rotation_month,
+                   "next_review": sip_date, "last_review": state.last_rotation_month, "guard": guard or None,
                    "analysed_at": snap.get("generated_at")} if picks_on else None),
     }
 

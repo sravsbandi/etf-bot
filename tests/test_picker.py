@@ -200,6 +200,63 @@ class TestPlan(Base):
         self.assertTrue(any("News brake" in n or "Risk-off" in n for n in pp.notes))
 
 
+class TestSafetyRule(Base):
+    def model(self, picks, nifty, months=24):
+        return {"test": {"cagr": picks, "months": months, "from": "2024-12-31", "to": "2026-12-31"}, "benchmark_test": {"cagr": nifty}}
+
+    def test_check(self):
+        self.assertTrue(picker.safety_check(self.cfg, self.model(-11.5, 4.4))["active"])
+        self.assertFalse(picker.safety_check(self.cfg, self.model(12.0, 4.4))["active"])
+        self.assertFalse(picker.safety_check(self.cfg, self.model(-11.5, 4.4, months=6))["active"])
+        self.cfg.picker.safety_rule = False
+        g = picker.safety_check(self.cfg, self.model(-11.5, 4.4))
+        self.assertFalse(g["active"])
+        self.assertFalse(g["on"])
+
+    def test_plan_buys_nothing_when_active(self):
+        an = self.analyze()
+        self.assertFalse(an.guard["active"])            # the synthetic model beats its benchmark
+        an.guard = {"active": True}
+        pp = picker.plan(self.cfg, an, State(satellite_cash=4000), {}, sip_due=True, rotation_due=True)
+        self.assertEqual(pp.sip_share, 0)
+        self.assertFalse([i for i in pp.intents if i.side == "BUY"])
+        self.assertTrue(any("Safety rule" in n for n in pp.notes))
+
+    def test_held_picks_still_reviewed_when_active(self):
+        an = self.analyze()
+        an.guard = {"active": True}
+        st = State(satellite_holdings={"FALLING": 10})
+        pp = picker.plan(self.cfg, an, st, {"FALLING": 10}, sip_due=True, rotation_due=True)
+        self.assertEqual([(i.symbol, i.side) for i in pp.intents], [("FALLING", "SELL")])
+
+    def test_run_sends_whole_sip_to_core_when_active(self):
+        self.cfg.news.enabled = False
+        orig = picker.safety_check
+        picker.safety_check = lambda cfg, model: {**orig(cfg, model), "active": True, "reason": "test"}
+        try:
+            out = runner.run(self.cfg, today=date(2026, 12, 7), now=datetime(2026, 12, 7, 11, 0, tzinfo=IST), send_alert=False)
+        finally:
+            picker.safety_check = orig
+        self.assertIn("safety rule", out)
+        st = runner.Store(self.cfg.state_path, "paper").load()
+        self.assertFalse(st.satellite_holdings)
+        self.assertEqual(st.satellite_cash, 0)
+        with (self.cfg.state_path / "trades_paper.csv").open() as f:
+            rows = list(csv.DictReader(f))
+        core_syms = {"NIFTYBEES", "JUNIORBEES", "GOLDBEES", "LIQUIDBEES"}
+        self.assertTrue(rows and all(r["symbol"] in core_syms for r in rows))
+        self.assertGreater(sum(float(r["value"]) for r in rows), 7000 + 1)
+        self.assertLessEqual(sum(float(r["value"]) for r in rows), 10000 + 1)
+        snap = json.loads((self.cfg.state_path / "picker_snapshot.json").read_text())
+        self.assertTrue(snap["guard"]["active"])
+        from etfbot import dashboard
+        data = dashboard.write(self.cfg, self.dir / "docs" / "data" / "dashboard.json", now=datetime(2026, 12, 7, 15, 0, tzinfo=IST))
+        inv = data["investing"]
+        self.assertTrue(inv["guard"]["active"])
+        self.assertEqual(inv["picks_pct"], 0)
+        self.assertAlmostEqual(sum(i["sip_amount"] for i in inv["items"] if i["kind"] == "core"), 10000, places=0)
+
+
 class TestRunnerWithPicker(Base):
     def test_sip_split_and_tracking(self):
         self.cfg.news.enabled = False

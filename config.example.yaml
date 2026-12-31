@@ -75,6 +75,8 @@ picker:
   min_buy: 1000
   min_daily_value: 10000000  # skip ETFs trading less than this per day on average (Rs 1 crore)
   retrain_days: 30
+  safety_rule: true          # if the picks did worse than the Nifty 50 over the last 2 years (years the model
+                             # never trained on), the picks share goes to your ETFs above and no new picks are bought
   universe_file: universe.yaml
   regime_index: ^NSEI
   vix_index: ^INDIAVIX

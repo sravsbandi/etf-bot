@@ -95,7 +95,8 @@ def run(cfg: Config, live: bool = False, today: date | None = None, now: datetim
             lines.append(f"ETF picker skipped today: {exc}")
     brake = bool(an and an.news.get("brake"))
     sip_due_now = cfg.sip.enabled and today.day >= cfg.sip.day_of_month and state.last_sip_month != month
-    core_sip = cfg.sip.amount * (1 - cfg.picker.satellite_pct / 100) if an is not None else None
+    guarded = bool(an and an.guard.get("active"))
+    core_sip = (cfg.sip.amount if guarded else cfg.sip.amount * (1 - cfg.picker.satellite_pct / 100)) if an is not None else None
     plan = decide(cfg, today, closes, holdings, state, sip_amount=core_sip, allow_dip=not brake)
     if an is not None:
         from . import picker
@@ -106,7 +107,8 @@ def run(cfg: Config, live: bool = False, today: date | None = None, now: datetim
         for sym, c in an.closes.items():
             closes.setdefault(sym, c)
         lines.append(f"Market: {an.regime['label']} · news {an.news.get('label', '-')} · top picks: "
-                     + (", ".join(r["symbol"] for r in an.ranking if r["rank"] and r["rank"] <= cfg.picker.top_n) or "none eligible"))
+                     + (", ".join(r["symbol"] for r in an.ranking if r["rank"] and r["rank"] <= cfg.picker.top_n) or "none eligible")
+                     + (" · picks paused by the safety rule" if guarded else ""))
     intents, risk_notes = risk.check(cfg, plan.intents, closes, cash, holdings)
 
     price = {s: float(c.iloc[-1]) for s, c in closes.items() if len(c)}
