@@ -278,7 +278,7 @@ def simulate(cfg: Config, px: pd.DataFrame, take_profit: bool, tp_pct: float | N
                 redeploy[s] = {"amount": net_cash, "price": p, "date": d}
                 sells += 1
     end = dates[-1]
-    final = cash
+    final = cash + extra          # money from profit sales waiting for the next SIP still belongs to you
     end_tax = end_charges = 0.0
     fy = fy_of(end)
     for s in weights:

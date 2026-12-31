@@ -348,6 +348,29 @@ class TestTiming(PriceFiles):
         self.assertGreater(m["buy"]["saving_vs_1030_pct"], 0)        # these made-up days dip after the open
         self.assertIn("buy rule", m["note"])
 
+    def test_backtest_keeps_every_rupee(self):
+        cfg = self.cfg()
+        px = pd.DataFrame(timing.fetch_daily(cfg, date(2026, 12, 31))).sort_index().ffill().dropna()
+        hold = timing.simulate(cfg, px, False)
+        never = timing.simulate(cfg, px, True, tp_pct=10000)        # a target never reached = just holding
+        self.assertEqual(never["sells"], 0)
+        self.assertAlmostEqual(never["final_after_tax"], hold["final_after_tax"], delta=1)
+        # a flat market: selling never pays, so nothing is sold and nothing is lost
+        flat = pd.DataFrame({c: 100.0 for c in px.columns}, index=px.index)
+        f = timing.simulate(cfg, flat, True)
+        self.assertEqual(f["sells"], 0)
+        self.assertLessEqual(f["final_after_tax"], f["invested"])    # only charges are lost
+        self.assertGreater(f["final_after_tax"], f["invested"] * 0.99)
+        # a market that rises then falls back: sales happen, and no money goes missing (the gap to holding
+        # is at most what the sales cost in charges and tax, plus a little cash waiting between rebuys)
+        n = len(px.index)
+        up_down = pd.DataFrame({c: [100 + 30 * min(i, n - i) / (n / 2) for i in range(n)] for c in px.columns}, index=px.index)
+        tp = timing.simulate(cfg, up_down, True)
+        hold2 = timing.simulate(cfg, up_down, False)
+        self.assertGreater(tp["sells"], 0)
+        self.assertLess(abs(tp["final_after_tax"] - hold2["final_after_tax"]),
+                        (tp["charges"] - hold2["charges"]) + tp["tax"] + 0.05 * tp["invested"])
+
     def test_take_profit_backtest_and_ensure(self):
         cfg = self.cfg()
         out = timing.ensure(cfg, date(2026, 12, 31), fetch_bars=lambda t: fake_5m(30), force=True)
