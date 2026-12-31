@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T18:38+05:30",
+ "generated_at": "2026-12-31T18:57+05:30",
  "mode": "paper",
  "paused": false,
  "prices_as_of": "2026-12-31",
@@ -49,9 +49,9 @@
    "if_sold_net_pct": -0.874,
    "if_sold_charges": 29.97,
    "if_sold_tax": 0.0,
-   "tp_trigger": 308.86,
-   "tp_to_pct": 7.22,
-   "tp_applies": true,
+   "tp_trigger": null,
+   "tp_to_pct": null,
+   "tp_applies": false,
    "tax_class": "equity"
   },
   {
@@ -76,9 +76,9 @@
    "if_sold_net_pct": -2.202,
    "if_sold_charges": 29.58,
    "if_sold_tax": 0.0,
-   "tp_trigger": 840.96,
-   "tp_to_pct": 8.54,
-   "tp_applies": true,
+   "tp_trigger": null,
+   "tp_to_pct": null,
+   "tp_applies": false,
    "tax_class": "equity"
   },
   {
@@ -103,9 +103,9 @@
    "if_sold_net_pct": -1.616,
    "if_sold_charges": 29.58,
    "if_sold_tax": 0.0,
-   "tp_trigger": 110.48,
-   "tp_to_pct": 8.91,
-   "tp_applies": true,
+   "tp_trigger": null,
+   "tp_to_pct": null,
+   "tp_applies": false,
    "tax_class": "gold"
   },
   {
@@ -306,8 +306,8 @@
   "redeploy": {},
   "extra_sip": 0.0,
   "carry": [],
-  "target": 5,
-  "auto": false,
+  "target": null,
+  "auto": true,
   "week_spent": 9996.06,
   "week_limit": 15000
  },
@@ -1610,6 +1610,14 @@
  ],
  "runs": [
   {
+   "time": "2026-12-31 18:56",
+   "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: PHARMABEES, PVTBANIETF, MOM100 · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.\n• Take profit (auto): over the last 10 years, holding beat every profit target after charges and tax, so nothing is sold for profit.",
+   "orders": 0,
+   "failed": 0,
+   "mode": "paper",
+   "dry_run": true
+  },
+  {
    "time": "2026-12-31 18:38",
    "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: PHARMABEES, PVTBANIETF, MOM100 · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.",
    "orders": 0,
@@ -1707,14 +1715,14 @@
   }
  ],
  "preview": {
-  "time": "2026-12-31T18:38+05:30",
-  "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: PHARMABEES, PVTBANIETF, MOM100 · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.\n"
+  "time": "2026-12-31T18:57+05:30",
+  "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: PHARMABEES, PVTBANIETF, MOM100 · picks paused by the safety rule\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\nNotes:\n• Safety rule: the picks trail the Nifty 50 on the unseen test years, so no new picks are bought.\n• Take profit (auto): over the last 10 years, holding beat every profit target after charges and tax, so nothing is sold for profit.\n"
  },
  "insights": [
   "Safety rule is on: On the last 2 years (not used for training) the picks returned -3.1% a year against +4.4% for the Nifty 50. Until they beat it, the picks share of each SIP goes to your core ETFs and no new picks are bought.",
   "Market situation: Risk-on. Conditions favour buying: picks are bought normally.",
   "The ranking model's top picks today: PHARMABEES, PVTBANIETF, MOM100.",
-  "News mood +0.06 (mixed) from 355 headlines.",
+  "News mood +0.08 (mixed) from 355 headlines.",
   "Your ETF holdings are worth ₹9,966, down ₹30 (-0.30%) on ₹9,996 invested.",
   "Most overweight: GOLDBEES (22.4% vs target 20%). Most underweight: JUNIORBEES (15.6% vs 20%).",
   "Next SIP of ₹10,000 on 5 Jan: at today's prices most of it would go to NIFTYBEES (≈₹4,798) and JUNIORBEES (≈₹2,444).",
@@ -1800,7 +1808,7 @@
   "trading": {
    "take_profit": true,
    "take_profit_pct": 5,
-   "take_profit_auto": false,
+   "take_profit_auto": true,
    "take_profit_skip_roles": [
     "safe"
    ],
@@ -1878,20 +1886,40 @@
    },
    {
     "name": "News mood",
-    "value": "+0.06 from 355 headlines",
+    "value": "+0.08 from 355 headlines",
     "effect": 0,
     "text": "Mixed"
    }
   ],
   "meaning": "Conditions favour buying: picks are bought normally.",
   "news": {
-   "score": 0.06,
+   "score": 0.08,
    "label": "Mixed",
    "count": 355,
-   "scored": 162,
+   "scored": 163,
    "usable": true,
    "brake": false,
    "headlines": [
+    {
+     "title": "Trump Considers Another Massive Strike on Iran: Will Global Oil Prices See a New Rally?",
+     "source": "TradingKey",
+     "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQTnR4d1FTREdwNzg5S2R3eHV0Q3VDNlN3ckFOSEFHUjhVQW81S3BJN001SEtHby1kZlFRa3A0ZkVGQURWOG9vSTdlTlN2N0NSODhpX0Vib2ppWjBGR29jVFdmT3J5N0RGV0FKYmRMS1A3WWF6WTctSWFjWTVMV2VaU2dkWVhLQjB4T0U3SUwxN1Z0T2pUc3JRUUNKR0hzTUtwaTlmRnRYd1M4LUkxRlNmVXcxWi1wd3U2RmR3TDUzUTN5WENBUDU2Q2xrTXpvSW5hZzlVWk5GTlF3Y2s?oc=5",
+     "time": "2026-12-31T13:22+00:00",
+     "score": 1.0,
+     "tags": [
+      "Oil & gas"
+     ]
+    },
+    {
+     "title": "Indian bonds suffer worst year since 2022 on oil shock, rate hikes",
+     "source": "CNBC TV18",
+     "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQZUNLQnc5Z2Fkc19NQV9fVVA0clhQREhDZldGZUhYcXZqRFFxRXJQZXRUQml3aENDRGlpbHZxNkFzMjVCU0dvb1BicWJXWVVjbUVyZjk0UWpyUE00QndhNjN2a2NqRHB2TjZsSUdyMlk0V2xPbGQwZGsydGtzc2MyUXBTWUtnY2xnVnlFdlI4cWFOTFNKRXJ3akF1WlFiNVlNZGstMnNOMWdIeWs2UjlGTE51eFNrM1XSAbwBQVVfeXFMT0hqdDBCSTNuY1NKZXBtNDQyM00yc1lQTzNGUDNjRFNtZ2F3X2ZMNHlYNjRpdzhLT0U5UzFQQkZkS0UxT1lPYWl5U04xajRlX2l0UEZ1c1dsOFhCWG5GSkRGYUsxUGVENHROOUtOMlJ4dWtoUWlLTTBrTVlFd01DLUJxUU0tQktCY09aS2lJU3JtaFdRWVRvd3Bta2xTSmZqejhVQ1Bna1hvX2ktNVd1b3gyMTZGYms2TDlUVzg?oc=5",
+     "time": "2026-12-31T13:06+00:00",
+     "score": -1.0,
+     "tags": [
+      "Oil & gas"
+     ]
+    },
     {
      "title": "India's GDP deflator inflation falls to 0.7% in FY2025-26",
      "source": "NewsBytes",
@@ -1906,6 +1934,14 @@
      "title": "Advance Decline Ratio: NSE & BSE Heatmap",
      "source": "Equitypandit",
      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTFAzMWExVm5hMXQ5djI0dlRHYUpvUTduM1NjN2ZIWmFqcXZDY0RiWWxRQ0k1NnRCMHBpOUNlN2Q0cnN3dHZrQzRRRHU2X2hNOFhvNE52bDh1SzFvam1tQUtn?oc=5",
+     "time": "2026-12-31T12:56+00:00",
+     "score": -1.0,
+     "tags": []
+    },
+    {
+     "title": "Sensex, Nifty end 2026 in red after first annual fall in 11 years: What drove markets and what lies ahead",
+     "source": "The Times of India",
+     "link": "https://news.google.com/rss/articles/CBMimAJBVV95cUxOMjRCWlRSNkxWRjc1U3daZ1hHaUhhTjFJd0JhU1hnN1gzc2pfTnZhOEpoem9nR0VBZkRPOUczdHo5eHhTOWhCdGZLNkkzUklrN2ZFZnZhTWJWTjA0YnU5VDZnblNxU1pFUzE5cGpSRjZRYTgxeG84T0U3QUdJQUREclJWNzdhQ1BPMkNIS0tEQWlfdVQ4N3ZjQzNKMnVzZV93QXVVQVNTWGFuMUNxeTFqZEZQRnNFZFp1TF9SbXVxQlJFMnFEZmY0bkRvV2M3aXZ2QlVIblN1Qlp5WjlQYkRhWW9scUJxdDJMZV9EOFJlUU9uWTVEMndka2Jac180WDRVS3Bsck80LVlodEd5VkZjRF8zcF9zOTlZ0gGeAkFVX3lxTE5WXzl4VmtYTWpISVNHeTBmd2llRHJhZnNocGxQY1NLNTBadXBlSmFIbjNCLWh2UUJxbjFzWm5aQjdjUjA2NTk3cHhnellZRG5HenpocXh5aVI1aDdOM21jSndjSXRSUTN3SDJKT3lNYmF3Ql9vLU1PZHZSbm82LWpLQXpINk13TEEzTGZQTUJFdGVFRmVRUVU0c3BBck0tSkw5bFY0QUNiVkJrTjdwOEYxRUNzMmNuX2FDLVp2RTBDdGwxZTdRcnYtcGd2R3dpY2VyOU54QjBrWUFIMVlFVHFBYU56X2JVZV9HQ2lhMEJIZU53cmt2NXJXdHNZS1FEa3EwWFU3ZTdTZ1IzMDlUUWJLMm9UckdlRW5XWXdMZVE?oc=5",
      "time": "2026-12-31T12:56+00:00",
      "score": -1.0,
      "tags": []
@@ -1944,16 +1980,6 @@
      "score": 1.0,
      "tags": [
       "US markets"
-     ]
-    },
-    {
-     "title": "Indian bonds suffer worst year since 2022 on oil shock, rate hikes",
-     "source": "Reuters",
-     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQNk85ejZhY3dkTXZMazlTS1VIT3hiS0NJZ3BrLTNmQkxFX0VCcjNIVjg5aEk4YTc0emVINjExVzlvZWhWVnVqQlZGUG92eDdnWk1sd29uY0JXdFhOWWtBUmVaVV9LYXdVZUNNMWpQdGhPTENhVGRlRGdTZkF6QjFjYl9EMWRScE92YkJEaFhhek53NVM1YlpBcFp5bXJ3d01lekZqRmJHbm9uTnJfbmh4UTJtUTNqQ193bFlPLTE0a3M?oc=5",
-     "time": "2026-12-31T12:21+00:00",
-     "score": -1.0,
-     "tags": [
-      "Oil & gas"
      ]
     },
     {
@@ -2011,22 +2037,6 @@
      "tags": [
       "US markets"
      ]
-    },
-    {
-     "title": "Sensex rebounds 784 points from day's low, Nifty tops 25,300; markets end decade-long run of annual gains",
-     "source": "Fortune India",
-     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQUVRqQ0NSb0hGRjlqRzZrb09wc1hmRUdXQjVFdXZrYlN1WVNDQnZXMXNLdTJlQ3hkaUx6SjBVTEtCSFRxR2dfdmRDeXhWeTJUUTE5blhibHpwMm9KS2NvMUhMdFFjYnZoU09lSWxMVWhleG52M3o3a1dsN1dxR1hYNF8xb2J1VTF5S3BVcVBVUGNQR3JCUzdPb2h0cW9wWDh2ZzlQdVBJQl9jZ0JIWi1hWGExQ2tGRlp3ZGMxWGM1NURmZ1NpQWZZQ2R0WG5oMk9EdXJsX0tnMEt3c3RxWENVY1VRUnhFQdIB8wFBVV95cUxQXzQyaVM0TEJZcXpNRjdjV25GVE5CbDVfNTgybDVvQ2xlSDlwTktFemN4dGhITks4eTdLVEpnX2Y1MW1xaTM4cHVtdjV1OHRvYjhWVXFmeDd5alJIRFhSLXc4eFJibkQ3SldXclcyUlBtSmpid0JPU0NRYkp0dFN2Rm5hczhMNzV6S045aGdVcUdGVzA0RUkxM2I3UWdrQ0liU0U2aGFINDZRVTEwdnFhNU9JaVhiOWNCdDZvV1g5dEZIOWItWjQ2MTlNVG9tc3h2OXJQQU5mbE15ck5GckVzYTNaYW5TQmpsWXFkckdIU0V2QXM?oc=5",
-     "time": "2026-12-31T11:11+00:00",
-     "score": 1.0,
-     "tags": []
-    },
-    {
-     "title": "Sensex, Nifty rebound on year-end, but snap 10-year winning streak; what’s next in 2027?",
-     "source": "The Financial Express",
-     "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPMHF5ZFUtNWN2YlFTenBuLTRaMEFYWlZOUmZLY3FaNS1ocUlONmF0RV9QZFAwaE9uUExtOVF6dWNldjdKaHhIM25Ndk9SaXFrQ3YwOXNreS1fdGZ6bk5lQWxrU2dHMk01UG11bFExdFJVV3BXM2QybWN5Ml9BUmEyUGxXOWxkbVUzblVDdE96MHlaa3pSUlZIQThMVF8wVi1mRmdGQUFXcTU2SmNjTTJHNnY3WFZHeGJUS0lwN0FVbG82a0FwMV9YZ3MwbzDSAdMBQVVfeXFMTUZCWE9CQ2ZlRlo2T1hGalZtS2pwVjJ1a1M3ZHFiX290akdPb3ktWEpwcUZ1eW1TTm1WQjFXaWh1YXZPT1JGaFhVejFxZE1lSmpuN0dqOE9QS1NIcjZxczJFeE5fellSOHJTS2JSTHFFb20xLTc0d1RnUzZjcDR2bGIzVnFOVUpiOG5hckxVTnRyYS1YNW84dlgzU0l1YnRkVnRTRk1GSUVtNWJncXl3RFJNcjJxZ2M2eThTZzBPbG15UWRESklBNHFZbG1oLTFuVmFwMA?oc=5",
-     "time": "2026-12-31T11:11+00:00",
-     "score": 1.0,
-     "tags": []
     }
    ],
    "errors": []
@@ -3432,6 +3442,6 @@
    "to": "2026-12-31",
    "reason": "On the last 2 years (not used for training) the picks returned -3.1% a year against +4.4% for the Nifty 50. Until they beat it, the picks share of each SIP goes to your core ETFs and no new picks are bought."
   },
-  "analysed_at": "2026-12-31T18:38+05:30"
+  "analysed_at": "2026-12-31T18:56+05:30"
  }
 }
