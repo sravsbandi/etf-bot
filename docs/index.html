@@ -1061,7 +1061,9 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       box.replaceChildren(
         el("p", { class: "hint", style: "margin:0 0 10px" }, `Learned from ${it.days} days of 5-minute prices; checked on the last ${it.days > 30 ? 20 : "few"} days it never saw.`),
         el("div", { class: "bigstat " + signCls(saved) }, `${saved >= 0 ? "" : "−"}${Math.abs(saved).toFixed(2)}% ${saved >= 0 ? "cheaper" : "dearer"}`),
-        el("p", { style: "margin:2px 0 12px" }, `buying than at 10:30 (the old way). It waits for a ${it.rebound_pct}% bounce off the day's low.`),
+        el("p", { style: "margin:2px 0 12px" }, `buying than at 10:30 (the old way), with a ${it.rebound_pct}% bounce off the day's low. ` +
+          (it.status === "trained" && d.settings?.trading?.use_trained !== false ? "The bot uses this learned bounce."
+            : `That isn't better, so the bot uses the default ${d.settings?.trading?.rebound_pct ?? 0.3}% bounce and re-checks weekly.`)),
         el("dl", { class: "facts" },
           el("dt", {}, "Buy price vs the day's average"), el("dd", {}, pct(it.buy.test_vs_vwap_pct, 2)),
           el("dt", {}, "Buy price above the day's low"), el("dd", {}, `${(it.buy.test_above_low_pct ?? 0).toFixed(2)}%`),
