@@ -125,6 +125,88 @@ def settings_snapshot(cfg: Config) -> dict:
     return d
 
 
+ROLE_LABEL = {"equity": "Equity", "gold": "Gold", "safe": "Safe (liquid)"}
+
+
+def investing(cfg: Config, snap: dict, rows: list, analysis: list, sat: dict, sip_date: str | None) -> dict:
+    """The exact ETFs the bot puts money into: core ETFs, current picks, and the picks it will buy next."""
+    p = cfg.picker
+    picks_on = bool(snap) and p.enabled
+    sat_pct = p.satellite_pct if picks_on else 0.0
+    sip = cfg.sip.amount if cfg.sip.enabled else 0.0
+    funds = snap.get("funds", {}) or {}
+    uni = snap.get("universe", {}) or {}
+    rank_rows = {r["symbol"]: r for r in snap.get("ranking", [])}
+    held = {r["symbol"]: r for r in rows}
+    an = {a["symbol"]: a for a in analysis}
+    safe = [e.symbol for e in cfg.etfs if e.role == "safe" and e.weight > 0]
+
+    def base(sym):
+        u = uni.get(sym, {})
+        r = held.get(sym, {})
+        return {"symbol": sym, "fund": funds.get(sym), "tracks": u.get("name") if u.get("name") and u.get("name") != sym else None,
+                "category": u.get("category") or rank_rows.get(sym, {}).get("category"),
+                "units": r.get("units", 0), "value": r.get("value", 0.0), "gain": r.get("gain"), "gain_pct": r.get("gain_pct"),
+                "price": r.get("price") or (snap.get("prices", {}) or {}).get(sym)}
+
+    items = []
+    for e in cfg.etfs:
+        share = e.weight * (100 - sat_pct)
+        a = an.get(e.symbol, {})
+        if e.role == "equity" and cfg.trend_filter.enabled and a.get("trend") == "Downtrend":
+            status, tone = (f"Paused this month: below its {cfg.trend_filter.ma_days}-day average, so its SIP share goes to "
+                            f"{' and '.join(safe) if safe else 'cash'}"), "warn"
+        elif e.weight <= 0:
+            status, tone = "Target weight is 0: gets no new money", "muted"
+        elif e.role == "safe":
+            status, tone = "Gets its SIP share, plus any share the trend filter holds back", "ok"
+        elif e.role == "gold":
+            status, tone = "Gets its full SIP share every month", "ok"
+        else:
+            status, tone = "In an uptrend: gets its full SIP share", "ok"
+        items.append({**base(e.symbol), "kind": "core", "role": ROLE_LABEL.get(e.role, e.role),
+                      "share_pct": _r(share), "sip_amount": _r(sip * share / 100), "status": status, "tone": tone})
+
+    next_up = []
+    if picks_on:
+        per = sat_pct / max(1, p.top_n)
+        regime = (snap.get("regime") or {}).get("label")
+        brake = (snap.get("news") or {}).get("brake")
+        kept = []
+        for sym in sorted(sat, key=lambda s: rank_rows.get(s, {}).get("rank") or 999):
+            r = rank_rows.get(sym, {})
+            rk = r.get("rank")
+            if rk is None:
+                status, tone = f"Will be sold at the next review: {str(r.get('reason') or 'no longer eligible').lower()}", "warn"
+            elif rk > p.keep_rank:
+                status, tone = f"Will be sold at the next review: now ranked #{rk}, outside the top {p.keep_rank}", "warn"
+            else:
+                status, tone = f"Ranked #{rk} today: kept while it stays in the top {p.keep_rank}", "ok"
+                kept.append(sym)
+            items.append({**base(sym), "kind": "pick", "role": "Bot pick", "rank": rk, "share_pct": _r(per),
+                          "sip_amount": _r(sip * per / 100), "status": status, "tone": tone,
+                          "score": r.get("score"), "m12": r.get("m12"), "trend": r.get("trend")})
+        order = [r["symbol"] for r in snap.get("ranking", []) if r.get("rank") and r["symbol"] not in kept]
+        when = f"on {date.fromisoformat(sip_date).day} {date.fromisoformat(sip_date):%b}" if sip_date else "at the next SIP"
+        for sym in order[: max(0, p.top_n - len(kept))]:
+            if sym in sat:
+                continue
+            r = rank_rows[sym]
+            if regime == "Risk-off":
+                status, tone = "On hold: market is Risk-off, so no new picks are bought", "warn"
+            elif brake:
+                status, tone = "On hold today: the news brake is on", "warn"
+            else:
+                status, tone = f"Ranked #{r['rank']} today: next pick to buy {when}", "next"
+            next_up.append({**base(sym), "kind": "next", "role": "Next pick", "rank": r["rank"], "share_pct": _r(per),
+                            "sip_amount": _r(sip * per / 100), "status": status, "tone": tone,
+                            "score": r.get("score"), "m12": r.get("m12"), "trend": r.get("trend")})
+    core_pct = 100 - sat_pct
+    return {"items": items, "next": next_up, "sip_amount": _r(sip), "sip_day": cfg.sip.day_of_month,
+            "core_pct": _r(core_pct), "picks_pct": _r(sat_pct), "top_n": p.top_n if picks_on else 0,
+            "core_count": len([e for e in cfg.etfs if e.weight > 0])}
+
+
 def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: dict[str, float], cash: float,
           closes: dict[str, pd.Series], preview_text: str | None = None, snapshot: dict | None = None) -> dict:
     store = Store(cfg.state_path, mode)
@@ -257,6 +339,7 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
         insights.append(f"Last 3 months: best {best['symbol']} ({best['ret_3m']:+.1f}%), weakest {worst['symbol']} ({worst['ret_3m']:+.1f}%).")
 
     buys = sum(float(r["value"]) for r in trades if _filled(r) and r["side"] == "BUY")
+    invest = investing(cfg, snap if picks_on else {}, rows, analysis, sat, sip_date)
     return {
         "generated_at": now.isoformat(timespec="minutes"),
         "mode": mode,
@@ -272,6 +355,7 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
                      "last_run": state.last_run_date, "last_sip_month": state.last_sip_month,
                      "dip_count_this_month": state.dip_count if state.dip_month == today.strftime("%Y-%m") else 0},
         "holdings": rows,
+        "investing": invest,
         "analysis": analysis,
         "series": series,
         "trades": trades[-300:][::-1],

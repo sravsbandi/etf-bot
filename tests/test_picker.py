@@ -230,6 +230,17 @@ class TestRunnerWithPicker(Base):
         self.assertTrue(any(h["role"] == "pick" for h in data["holdings"]))
         self.assertAlmostEqual(sum(h["weight"] for h in data["holdings"]), 100, places=0)
         self.assertEqual(data["model"]["status"], "trained")
+        # the exact ETFs it invests in: every core ETF, every held pick, SIP shares adding up to the SIP
+        inv = data["investing"]
+        core = [i for i in inv["items"] if i["kind"] == "core"]
+        picks = [i for i in inv["items"] if i["kind"] == "pick"]
+        self.assertEqual({i["symbol"] for i in core}, {e.symbol for e in self.cfg.etfs})
+        self.assertTrue(picks)
+        self.assertTrue(all(i["status"] for i in inv["items"] + inv["next"]))
+        slots = len(picks) + len(inv["next"])
+        self.assertLessEqual(slots, self.cfg.picker.top_n + len(picks))
+        total = sum(i["sip_amount"] for i in core) + self.cfg.picker.top_n * (picks[0]["sip_amount"])
+        self.assertAlmostEqual(total, self.cfg.sip.amount, places=0)
 
 
 class TestNews(unittest.TestCase):

@@ -146,6 +146,35 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .why.dip { border-color: var(--series-1); color: var(--series-1); }
 .why.rebalance { border-color: var(--loss); color: var(--loss); }
 
+/* the ETFs it invests in */
+.split { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; margin: 2px 0 8px; }
+.split span { display: block; height: 100%; }
+.split .c { background: var(--series-1); }
+.split .p { background: var(--series-2); }
+.splitcap { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-2); margin-bottom: 16px; }
+.splitcap i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.etfgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.fcard { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fcard.pick { border-color: var(--series-2); }
+.fcard.next { border-style: dashed; background: transparent; }
+.fcard .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0; flex-wrap: nowrap; }
+.fcard .sym { font-size: 17px; font-weight: 700; letter-spacing: .01em; }
+.fcard .badge { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--rule-2); color: var(--ink-2); white-space: nowrap; }
+.fcard.pick .badge { background: color-mix(in srgb, var(--series-2) 16%, transparent); color: var(--ink); }
+.fcard .fund { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.fcard .tracks { font-size: 12.5px; color: var(--ink-3); }
+.fcard .amt { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+.fcard .amt b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.fcard .amt span { font-size: 13px; color: var(--ink-2); }
+.fcard .own { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fcard .st { font-size: 13px; line-height: 1.4; display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 6px; padding-top: 8px; margin-top: auto; border-top: 1px solid var(--rule-2); }
+.fcard .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; background: var(--ink-3); }
+.fcard .st.ok::before { background: var(--gain); }
+.fcard .st.warn::before { background: #c27c00; }
+.fcard .st.next::before { background: var(--series-2); }
+#investPanel { margin-top: 20px; }
+.subhead { font-size: 14px; font-weight: 700; margin: 20px 0 10px; color: var(--ink-2); }
+
 /* market situation */
 .regime { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .tag { padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
@@ -349,6 +378,17 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
       </div>
     </div>
     <div class="ledger" id="ledger"></div>
+  </section>
+
+  <section class="panel" id="investPanel" aria-labelledby="invTitle" hidden>
+    <div class="panel-head"><h2 id="invTitle">ETFs the bot invests in</h2><p id="invNote"></p></div>
+    <div class="split" id="invSplit" aria-hidden="true"></div>
+    <div class="splitcap" id="invCap"></div>
+    <div class="etfgrid" id="invGrid"></div>
+    <div id="invNextWrap" hidden>
+      <h3 class="subhead" id="invNextTitle">Next picks to buy</h3>
+      <div class="etfgrid" id="invNext"></div>
+    </div>
   </section>
 
   <section class="panel tradedays" aria-labelledby="tdTitle">
@@ -602,6 +642,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     renderPlan(d);
     renderRules(d.settings || {});
     renderWatch(d.analysis || []);
+    renderInvesting(d.investing);
     renderMarket(d.market);
     renderRanking(d.ranking || [], d.picks);
     renderModel(d.model);
@@ -815,6 +856,40 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
           el("div", { class: "signal" }, a.signal + (a.role === "equity" && a.dip_trigger_price ? ` (trigger ${inr(a.dip_trigger_price, 2)})` : ""))),
         el("td", {}, spark(a))
       ))));
+  }
+
+  function etfCard(it) {
+    const badge = it.kind === "core" ? `Core · ${it.role}` : it.kind === "pick" ? `Bot pick${it.rank ? " · #" + it.rank : ""}` : `Next pick · #${it.rank}`;
+    const sub = [it.tracks ? "Tracks " + it.tracks : null, it.category ? catName(it.category) : null].filter(Boolean).join(" · ");
+    const own = it.units > 0
+      ? `You hold ${it.units} unit${it.units === 1 ? "" : "s"} · ${inr(it.value)}` + (it.gain_pct != null ? ` · ${it.gain_pct > 0 ? "+" : ""}${it.gain_pct.toFixed(1)}%` : "")
+      : it.kind === "next" ? (it.price ? `Price today ${inr(it.price, 2)}` : "Not bought yet") : "None held yet";
+    return el("article", { class: "fcard " + it.kind },
+      el("div", { class: "top" }, el("span", { class: "sym" }, it.symbol), el("span", { class: "badge" }, badge)),
+      it.fund ? el("div", { class: "fund" }, it.fund) : null,
+      sub ? el("div", { class: "tracks" }, sub) : null,
+      el("div", { class: "amt" }, el("b", {}, inr(it.sip_amount)), el("span", {}, `of each SIP (${(it.share_pct ?? 0).toFixed(it.share_pct % 1 ? 1 : 0)}%)`)),
+      el("div", { class: "own" }, own),
+      el("div", { class: "st " + (it.tone || "") }, el("span", {}, it.status)));
+  }
+
+  function renderInvesting(v) {
+    const panel = $("investPanel");
+    if (!v || !v.items || !v.items.length) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const core = v.items.filter((i) => i.kind === "core"), picks = v.items.filter((i) => i.kind === "pick");
+    $("invNote").textContent = v.sip_amount ? `Monthly SIP ${inr(v.sip_amount)} on day ${v.sip_day}` : "SIP is off";
+    const segs = [...core.filter((i) => i.share_pct > 0).map((i) => ({ w: i.share_pct, c: "c", t: `${i.symbol} ${i.share_pct}%` }))];
+    if (v.picks_pct > 0) for (let k = 0; k < v.top_n; k++) segs.push({ w: v.picks_pct / v.top_n, c: "p", t: `Bot pick ${k + 1}` });
+    $("invSplit").replaceChildren(...segs.map((x) => el("span", { class: x.c, style: `flex:${x.w}`, title: x.t })));
+    const capc = el("span", {}, el("i", { style: "background:var(--series-1)" }), `${inr(v.sip_amount * v.core_pct / 100)} (${v.core_pct}%) to ${v.core_count} core ETFs you chose`);
+    const capp = v.picks_pct > 0 ? el("span", {}, el("i", { style: "background:var(--series-2)" }), `${inr(v.sip_amount * v.picks_pct / 100)} (${v.picks_pct}%) to the bot's top ${v.top_n} picks`) : null;
+    $("invCap").replaceChildren(capc, capp || "");
+    $("invGrid").replaceChildren(...[...core, ...picks].map(etfCard));
+    const nx = v.next || [];
+    $("invNextWrap").hidden = !nx.length;
+    $("invNextTitle").textContent = picks.length ? "Next picks to buy, to fill the remaining pick slots" : "Picks the bot will buy at the next SIP";
+    $("invNext").replaceChildren(...nx.map(etfCard));
   }
 
   function renderMarket(m) {

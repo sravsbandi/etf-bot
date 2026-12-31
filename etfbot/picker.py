@@ -51,7 +51,12 @@ def load_universe(cfg: Config) -> list[dict]:
     for it in yaml.safe_load(path.read_text(encoding="utf-8")) or []:
         sym = str(it["symbol"]).strip().upper()
         out.append({"symbol": sym, "yahoo": str(it.get("yahoo") or f"{sym}.NS"), "category": str(it.get("category", "broad")),
-                    "name": str(it.get("name", sym)), "core": sym in core})
+                    "name": str(it.get("name", sym)), "core": sym in core, **({"fund": str(it["fund"])} if it.get("fund") else {})})
+    listed = {u["symbol"] for u in out}
+    for e in cfg.etfs:          # core ETFs missing from the list still get a name and history
+        if e.symbol not in listed:
+            out.append({"symbol": e.symbol, "yahoo": e.yahoo, "category": {"gold": "gold", "safe": "liquid"}.get(e.role, "broad"),
+                        "name": e.symbol, "core": True})
     return out
 
 
@@ -64,9 +69,11 @@ def _csv_series(path: Path, today: date) -> tuple[pd.Series, pd.Series]:
     return close[keep], vol[keep]
 
 
-def load_history(cfg: Config, universe: list[dict], today: date) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, pd.Series], list[str]]:
-    """Returns (closes, volumes) as date x symbol tables, index series {'nifty', 'vix'}, and symbols with no data."""
+def load_history(cfg: Config, universe: list[dict], today: date, names: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, pd.Series], list[str]]:
+    """Returns (closes, volumes) as date x symbol tables, index series {'nifty', 'vix'}, and symbols with no data.
+    If `names` is given, it is filled with each ETF's full fund name as the price source reports it."""
     closes, vols, missing, idx = {}, {}, [], {}
+    names = names if names is not None else {}
     if cfg.price_source == "csv":
         for u in universe:
             f = cfg.csv_path / f"{u['symbol']}.csv"
@@ -84,8 +91,17 @@ def load_history(cfg: Config, universe: list[dict], today: date) -> tuple[pd.Dat
         except ImportError as exc:
             raise PriceError("yfinance is not installed") from exc
 
-        def hist(ticker):
-            h = yf.Ticker(ticker).history(period="12y", interval="1d", auto_adjust=True)
+        def hist(ticker, symbol=None):
+            tk = yf.Ticker(ticker)
+            h = tk.history(period="12y", interval="1d", auto_adjust=True)
+            if symbol:
+                try:
+                    meta = tk.history_metadata or {}
+                    nm = meta.get("longName") or meta.get("shortName")
+                    if nm:
+                        names[symbol] = " ".join(str(nm).split())
+                except Exception:
+                    pass
             if h is None or h.empty or "Close" not in h:
                 return None
             ix = h.index.tz_convert("Asia/Kolkata").tz_localize(None).normalize() if getattr(h.index, "tz", None) is not None else h.index.normalize()
@@ -96,7 +112,7 @@ def load_history(cfg: Config, universe: list[dict], today: date) -> tuple[pd.Dat
 
         for u in universe:
             try:
-                h = hist(u["yahoo"])
+                h = hist(u["yahoo"], u["symbol"])
             except Exception:
                 h = None
             if h is None or h["Close"].dropna().empty:
@@ -339,6 +355,7 @@ class Analysis:
     prices: dict
     closes: dict = field(default_factory=dict)
     missing: list = field(default_factory=list)
+    funds: dict = field(default_factory=dict)
 
 
 def model_path(cfg: Config) -> Path:
@@ -347,7 +364,8 @@ def model_path(cfg: Config) -> Path:
 
 def analyze(cfg: Config, today: date, now: datetime, news_fetcher=None, retrain: bool = False) -> Analysis:
     universe = load_universe(cfg)
-    px, vv, idx, missing = load_history(cfg, universe, today)
+    funds = {u["symbol"]: u["fund"] for u in universe if u.get("fund")}
+    px, vv, idx, missing = load_history(cfg, universe, today, funds)
     liq = liquidity(px, vv)
     hist_len = px.notna().sum()
     allowed = pd.Series({u["symbol"]: (u["symbol"] in px.columns and hist_len.get(u["symbol"], 0) >= 273
@@ -405,7 +423,7 @@ def analyze(cfg: Config, today: date, now: datetime, news_fetcher=None, retrain:
     rows.sort(key=lambda r: (r["rank"] is None, r["rank"] or 0, r["symbol"]))
     prices = {s: float(px[s].dropna().iloc[-1]) for s in px.columns if px[s].notna().any()}
     closes = {s: pd.Series(px[s].dropna().values, index=[d.date() for d in px[s].dropna().index]) for s in px.columns}
-    return Analysis(universe, rows, reg, news, model, prices, closes, missing)
+    return Analysis(universe, rows, reg, news, model, prices, closes, missing, funds)
 
 
 def _pct(x):
@@ -415,7 +433,8 @@ def _pct(x):
 def save_snapshot(cfg: Config, an: Analysis, now: datetime, held: dict) -> None:
     keep = set(held) | {r["symbol"] for r in an.ranking if r["rank"] and r["rank"] <= 10}
     snap = {"generated_at": now.isoformat(timespec="minutes"), "regime": an.regime, "news": an.news, "model": an.model,
-            "ranking": an.ranking, "missing": an.missing, "prices": {k: round(v, 4) for k, v in an.prices.items()},
+            "ranking": an.ranking, "missing": an.missing, "funds": an.funds,
+            "universe": {u["symbol"]: {"name": u.get("name", ""), "category": u.get("category", "")} for u in an.universe}, "prices": {k: round(v, 4) for k, v in an.prices.items()},
             "closes": {s: {"dates": [d.isoformat() for d in an.closes[s].index[-400:]], "values": [round(float(v), 4) for v in an.closes[s].values[-400:]]}
                        for s in keep if s in an.closes}}
     p = cfg.state_path / "picker_snapshot.json"

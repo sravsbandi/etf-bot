@@ -93,6 +93,7 @@ machines and saves `state/` back into the repository.
 and the page shows:
 
 - status (running or paused), next check, next SIP, and a run tape of recent and upcoming trading days
+- **ETFs the bot invests in**: each ETF by NSE symbol and full fund name, the index it tracks, how many rupees of each SIP it gets, what you hold, and its status this month (gets its share, paused by the trend filter, kept or due to be sold as a pick), plus the next picks it will buy
 - holdings value, money invested, gain, cash and today's move
 - a portfolio value chart, holdings vs target weights, and an ETF watch list (returns, 50/200-day averages, trend, dip trigger)
 - plain-language analysis, today's plan or the last run, trades and run history
