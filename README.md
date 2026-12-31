@@ -18,7 +18,22 @@ It starts in **paper mode** (pretend money). Real orders need two switches turne
 5. Places **limit orders** (NSE, delivery/CNC, valid for the day). An order that doesn't fill simply expires at the end of the day.
 6. Saves a trade log, and can send the summary to your phone through Telegram.
 
-It only ever trades the ETFs listed in `config.yaml`. Your other Groww holdings are never touched.
+It only ever trades the ETFs listed in `config.yaml` and the bot's own picks from `universe.yaml`. Your other Groww holdings are never touched.
+
+## Bot picks: choosing ETFs from history, trends and news
+
+On top of the fixed SIP, the bot can choose ETFs by itself. It is on by default and uses 30% of each SIP (`picker.satellite_pct`). The other 70% follows your core ETFs as above.
+
+1. **The list.** `universe.yaml` lists about 30 NSE ETFs: broad market, sectors (banks, IT, pharma, auto, FMCG, metals, PSU), themes, international, gold and silver. ETFs that trade less than ₹1 crore a day are skipped, and so are ETFs with less than a year of history.
+2. **History and trend.** For every ETF it downloads up to 12 years of daily prices and measures 12-month, 6-month and 3-month returns, distance from the 200-day average, volatility and the fall from its 1-year high. An ETF below its 200-day average (in a downtrend) is never bought as a pick.
+3. **Training.** Once a month it tests 96 ways of weighting those measures on past data: rank the ETFs each month end, hold the top 3, change a pick only when it drops out of the top 6, and pay about 0.2% per change. It keeps the weights that gave the best return for the risk taken. The last 2 years are held back and never used for training, so the dashboard can show how the chosen weights did on data the model never saw, next to a plain Nifty 50.
+4. **Market situation.** Every day it checks the Nifty against its 200-day average, the direction of its 50-day average, India VIX against its 1-year median, and how many ETFs are in an uptrend. The result is **Risk-on**, **Neutral** or **Risk-off**. In Risk-off it buys no new picks; that share waits as cash for the next SIP.
+5. **News.** It reads the day's market headlines (Google News and Economic Times feeds) and scores each one with a word list (gains, rally, rate cut → positive; crash, selloff, outflows, war → negative). A very negative day (mood at or below `news.brake_score`, −0.35 by default) pulls the **news brake**: no new pick buys and no dip top-ups that day. News is used only as a brake, because headline scores can't be tested reliably on past data.
+6. **Monthly review.** On SIP day the picks are reviewed: a pick that fell out of the top 6 or into a downtrend is sold, and the picks share of the SIP buys the current top 3.
+
+Change any of this in the dashboard's Settings or in the `picker:` and `news:` sections of `config.yaml`. Set `picker.enabled: false` to go back to the fixed SIP only.
+
+> Past results don't guarantee future returns. The backtest shows how the rules would have done, not what they will do. Selling a pick held under a year is short-term capital gain and is taxed.
 
 ## Files
 
@@ -26,8 +41,9 @@ It only ever trades the ETFs listed in `config.yaml`. Your other Groww holdings 
 |---|---|
 | `config.example.yaml` | Settings template. Copy it to `config.yaml` |
 | `.env.example` | Secret keys template. Copy it to `.env` (never share this file) |
+| `universe.yaml` | The ETFs the bot may pick from |
 | `etfbot/` | The program |
-| `state/` | Created on first run: `state_paper.json`, `trades_paper.csv`, `runs.log` (and `_live` versions) |
+| `state/` | Created on first run: `state_paper.json`, `trades_paper.csv`, `runs.log` (and `_live` versions), `model.json` (the trained weights) and `picker_snapshot.json` (today's ranking, market situation and headlines) |
 | `tests/` | Automatic tests with made-up prices |
 
 ## Step 1: Install (laptop or server)
@@ -80,9 +96,12 @@ and the page shows:
 - holdings value, money invested, gain, cash and today's move
 - a portfolio value chart, holdings vs target weights, and an ETF watch list (returns, 50/200-day averages, trend, dip trigger)
 - plain-language analysis, today's plan or the last run, trades and run history
+- the market situation (Risk-on, Neutral or Risk-off) with the reasons and today's scored headlines
+- the bot's ETF ranking: every ETF in `universe.yaml` with its score, returns and trend, and which ones it holds as picks
+- how the ranking model performs: the learned weights, yearly return, worst fall and Sharpe for the training years and the unseen last 2 years, against the Nifty 50, with a growth chart
 
 **Buttons:** Run today's check, Preview today's plan (shows what it would buy, trades nothing), Pause/Resume,
-Settings (SIP, ETFs and weights, rules, limits), Refresh and Download trades.
+Settings (SIP, ETFs and weights, rules, bot picks, news brake, limits), Refresh and Download trades.
 
 The buttons need a GitHub fine-grained access key (Connect GitHub on the page explains the steps:
 only this repository, with Actions and Contents set to Read and write). The key is stored only in your browser.

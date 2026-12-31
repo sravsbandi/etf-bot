@@ -1,0 +1,35 @@
+# ETFs the picker may choose from. Edit freely: add or remove lines.
+# symbol = NSE symbol as in Groww. yahoo = Yahoo Finance symbol (usually symbol + ".NS").
+# category: broad, sector, theme, international, gold, silver, liquid.
+# ETFs that are also in config.yaml 'etfs' (your steady core) are never picked.
+# Any ETF with no price data, too little history, or too little daily trading is skipped automatically.
+
+- {symbol: NIFTYBEES,  category: broad,         name: Nifty 50}
+- {symbol: JUNIORBEES, category: broad,         name: Nifty Next 50}
+- {symbol: MID150BEES, category: broad,         name: Nifty Midcap 150}
+- {symbol: HDFCSML250, category: broad,         name: Nifty Smallcap 250}
+- {symbol: MOM100,     category: broad,         name: Nifty Midcap 100}
+- {symbol: ALPHAETF,   category: theme,         name: Nifty 200 Alpha 30}
+- {symbol: BANKBEES,   category: sector,        name: Nifty Bank}
+- {symbol: PSUBNKBEES, category: sector,        name: Nifty PSU Bank}
+- {symbol: PVTBANIETF, category: sector,        name: Nifty Private Bank}
+- {symbol: ITBEES,     category: sector,        name: Nifty IT}
+- {symbol: PHARMABEES, category: sector,        name: Nifty Pharma}
+- {symbol: HEALTHIETF, category: sector,        name: Nifty Healthcare}
+- {symbol: AUTOBEES,   category: sector,        name: Nifty Auto}
+- {symbol: FMCGIETF,   category: sector,        name: Nifty FMCG}
+- {symbol: CONSUMBEES, category: sector,        name: Nifty India Consumption}
+- {symbol: INFRABEES,  category: sector,        name: Nifty Infrastructure}
+- {symbol: METALIETF,  category: sector,        name: Nifty Metal}
+- {symbol: OILIETF,    category: sector,        name: Nifty Oil and Gas}
+- {symbol: CPSEETF,    category: theme,         name: Nifty CPSE}
+- {symbol: ICICIB22,   category: theme,         name: Bharat 22}
+- {symbol: DIVOPPBEES, category: theme,         name: Nifty Dividend Opportunities 50}
+- {symbol: MAKEINDIA,  category: theme,         name: Nifty India Manufacturing}
+- {symbol: MON100,     category: international, name: Nasdaq 100}
+- {symbol: MASPTOP50,  category: international, name: S&P 500 Top 50}
+- {symbol: MAFANG,     category: international, name: NYSE FANG+}
+- {symbol: HNGSNGBEES, category: international, name: Hang Seng}
+- {symbol: GOLDBEES,   category: gold,          name: Gold}
+- {symbol: SILVERBEES, category: silver,        name: Silver}
+- {symbol: LIQUIDBEES, category: liquid,        name: Liquid (overnight rate)}

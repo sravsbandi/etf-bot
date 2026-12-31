@@ -62,6 +62,30 @@ rebalance:
   allow_sell: false
   band_pct: 5
 
+# 5. Bot picks: part of each SIP goes to ETFs chosen by the ranking model (from universe.yaml).
+#    The model learns from about 10 years of prices (momentum, trend, volatility, drawdown), is tested on the
+#    last 2 years it didn't see, and is re-trained every retrain_days. Picks are reviewed monthly on SIP day:
+#    a pick is sold only when it drops below keep_rank or out of its uptrend. Risk-off market = no new picks.
+picker:
+  enabled: true
+  satellite_pct: 30          # % of each SIP for picks (the rest goes to your ETFs above)
+  initial_amount: 0          # optional one-time amount to start the picks
+  top_n: 3                   # number of picks to hold
+  keep_rank: 6               # keep a pick while it stays within this rank
+  min_buy: 1000
+  min_daily_value: 10000000  # skip ETFs trading less than this per day on average (Rs 1 crore)
+  retrain_days: 30
+  universe_file: universe.yaml
+  regime_index: ^NSEI
+  vix_index: ^INDIAVIX
+
+# 6. News brake: daily headlines (free RSS) are scored for mood. A very negative day pauses new pick buys
+#    and dip top-ups. News never decides what to buy.
+news:
+  enabled: true
+  brake_score: -0.35
+  min_headlines: 8
+
 # Safety limits applied to every run.
 risk:
   max_order_value: 25000     # largest single order

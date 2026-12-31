@@ -35,6 +35,7 @@ class Intent:
     qty: int = 0
     limit_price: float = 0.0
     ref_price: float = 0.0
+    bucket: str = "core"     # core (your ETFs) or pick (chosen by the ranking model)
 
     @property
     def value(self) -> float:
@@ -72,7 +73,8 @@ def _month(d: date) -> str:
     return d.strftime("%Y-%m")
 
 
-def decide(cfg: Config, today: date, closes: dict[str, pd.Series], holdings: dict[str, int], state: State) -> Plan:
+def decide(cfg: Config, today: date, closes: dict[str, pd.Series], holdings: dict[str, int], state: State,
+           sip_amount: float | None = None, allow_dip: bool = True) -> Plan:
     plan = Plan()
     price = {s: float(c.iloc[-1]) for s, c in closes.items()}
     values = {e.symbol: holdings.get(e.symbol, 0) * price[e.symbol] for e in cfg.etfs}
@@ -132,12 +134,13 @@ def decide(cfg: Config, today: date, closes: dict[str, pd.Series], holdings: dic
     if plan.sip_due:
         after_sell = {s: values[s] - sells.get(s, 0.0) for s in values}
         after_sell[CASH] = 0.0
-        alloc = allocate(cfg.sip.amount, after_sell, eff)
+        sip_total = cfg.sip.amount if sip_amount is None else sip_amount
+        alloc = allocate(sip_total, after_sell, eff)
         kept = alloc.pop(CASH, 0.0)
         if kept:
             plan.notes.append(f"₹{kept:,.0f} of the SIP is kept as cash (trend filter).")
         qty = {s: math.floor(a / buy_lp[s]) for s, a in alloc.items()}
-        left = cfg.sip.amount - kept - sum(qty[s] * buy_lp[s] for s in qty)
+        left = sip_total - kept - sum(qty[s] * buy_lp[s] for s in qty)
         pools = [list(alloc), [s for s, w in eff.items() if w > 0 and s != CASH]]
         for pool in pools:
             while True:
@@ -157,7 +160,9 @@ def decide(cfg: Config, today: date, closes: dict[str, pd.Series], holdings: dic
 
     # --- dip top-up
     d = cfg.dip_topup
-    if d.enabled:
+    if d.enabled and not allow_dip:
+        plan.notes.append("Dip top-ups paused today by the news brake.")
+    if d.enabled and allow_dip:
         count = state.dip_count if state.dip_month == _month(today) else 0
         best, best_drop = None, 0.0
         for e in cfg.etfs:

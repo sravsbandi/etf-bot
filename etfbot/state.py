@@ -20,6 +20,10 @@ class State:
     pending_orders: list = field(default_factory=list)  # live orders to check on the next run
     paper_cash: float | None = None
     paper_holdings: dict = field(default_factory=dict)  # symbol -> {"qty": int, "avg": float}
+    satellite_holdings: dict = field(default_factory=dict)  # picks the bot chose: symbol -> units
+    satellite_cash: float = 0.0               # money earmarked for picks, waiting to be invested
+    satellite_started: bool = False           # initial_amount already added
+    last_rotation_month: str | None = None    # YYYY-MM of the last monthly review of picks
 
 
 class Store:

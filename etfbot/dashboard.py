@@ -118,7 +118,7 @@ def value_series(trades: list[dict], closes: dict[str, pd.Series], start_cash: f
 
 
 def settings_snapshot(cfg: Config) -> dict:
-    d = {k: asdict(getattr(cfg, k)) for k in ("sip", "trend_filter", "dip_topup", "rebalance", "risk", "paper", "alerts")}
+    d = {k: asdict(getattr(cfg, k)) for k in ("sip", "trend_filter", "dip_topup", "rebalance", "risk", "paper", "alerts", "picker", "news")}
     d["etfs"] = [asdict(e) for e in cfg.etfs]
     d["live_trading_enabled"] = cfg.live_trading_enabled
     d["price_source"] = cfg.price_source
@@ -126,29 +126,40 @@ def settings_snapshot(cfg: Config) -> dict:
 
 
 def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: dict[str, float], cash: float,
-          closes: dict[str, pd.Series], preview_text: str | None = None) -> dict:
+          closes: dict[str, pd.Series], preview_text: str | None = None, snapshot: dict | None = None) -> dict:
     store = Store(cfg.state_path, mode)
     state = store.load()
     today = now.date()
+    snap = snapshot or {}
+    picks_on = cfg.picker.enabled and bool(snap)
+    sat_pct = cfg.picker.satellite_pct if picks_on else 0.0
+    extra = {sym: pd.Series(v["values"], index=[date.fromisoformat(x) for x in v["dates"]]) for sym, v in snap.get("closes", {}).items()}
+    sat = {sym: int(q) for sym, q in state.satellite_holdings.items() if int(q) > 0} if picks_on else {}
+    for sym in sat:
+        if sym not in extra and sym in snap.get("prices", {}):
+            extra[sym] = pd.Series([snap["prices"][sym]], index=[today])
+    prices_as_of = max(c.index[-1] for c in closes.values() if len(c)).isoformat()
+    closes = {**{k: v for k, v in extra.items() if k not in closes}, **closes}
     price = {s: float(c.iloc[-1]) for s, c in closes.items() if len(c)}
     prev = {s: float(c.iloc[-2]) for s, c in closes.items() if len(c) >= 2}
-    prices_as_of = max(c.index[-1] for c in closes.values() if len(c)).isoformat()
 
     # --- holdings vs target
-    total_val = sum(holdings.get(e.symbol, 0) * price[e.symbol] for e in cfg.etfs)
+    core_q = {e.symbol: holdings.get(e.symbol, 0) - sat.get(e.symbol, 0) for e in cfg.etfs}
+    total_val = sum(core_q[e.symbol] * price[e.symbol] for e in cfg.etfs) + sum(q * price.get(s, 0) for s, q in sat.items())
     rows, invested, day_change = [], 0.0, 0.0
-    for e in cfg.etfs:
-        q = holdings.get(e.symbol, 0)
-        p = price[e.symbol]
+    entries = [(e.symbol, e.role, core_q[e.symbol], e.weight * (100 - sat_pct)) for e in cfg.etfs]
+    entries += [(s, "pick", q, sat_pct / max(1, cfg.picker.top_n)) for s, q in sorted(sat.items())]
+    for sym, role, q, tgt in entries:
+        p = price.get(sym, 0.0)
         val = q * p
-        inv = q * avg.get(e.symbol, 0.0)
+        inv = q * avg.get(sym, 0.0)
         invested += inv
-        day_change += q * (p - prev.get(e.symbol, p))
+        day_change += q * (p - prev.get(sym, p))
         w = val / total_val * 100 if total_val else 0.0
-        rows.append({"symbol": e.symbol, "role": e.role, "units": q, "price": _r(p), "value": _r(val),
-                     "avg_price": _r(avg.get(e.symbol, 0.0)), "invested": _r(inv), "gain": _r(val - inv),
+        rows.append({"symbol": sym, "role": role, "units": q, "price": _r(p), "value": _r(val),
+                     "avg_price": _r(avg.get(sym, 0.0)), "invested": _r(inv), "gain": _r(val - inv),
                      "gain_pct": _r((val / inv - 1) * 100) if inv else None,
-                     "weight": _r(w), "target": _r(e.weight * 100), "drift": _r(w - e.weight * 100)})
+                     "weight": _r(w), "target": _r(tgt), "drift": _r(w - tgt)})
 
     # --- per-ETF analysis
     t, d = cfg.trend_filter, cfg.dip_topup
@@ -190,11 +201,23 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
 
     # --- plain-language insights
     insights = []
+    if picks_on and snap.get("regime"):
+        rg = snap["regime"]
+        tops = [r["symbol"] for r in snap.get("ranking", []) if r.get("rank") and r["rank"] <= cfg.picker.top_n]
+        insights.append(f"Market situation: {rg['label']}. {rg['meaning']}")
+        if tops:
+            insights.append(f"The ranking model's top picks today: {', '.join(tops)}.")
+        nw = snap.get("news") or {}
+        if nw.get("usable"):
+            insights.append(f"News mood {nw['score']:+.2f} ({nw['label'].lower()}) from {nw['count']} headlines"
+                            + ("; the news brake is on, so new pick buys and dip top-ups wait." if nw.get("brake") else "."))
     if total_val:
         insights.append(f"Your ETF holdings are worth ₹{total_val:,.0f}, {'up' if gain >= 0 else 'down'} ₹{abs(gain):,.0f} "
                         f"({gain / invested * 100:+.2f}%) on ₹{invested:,.0f} invested." if invested else f"Your ETF holdings are worth ₹{total_val:,.0f}.")
         over = max(rows, key=lambda r: r["drift"] or 0)
         under = min(rows, key=lambda r: r["drift"] or 0)
+        if over["role"] == "pick" or under["role"] == "pick":
+            over = under = {"drift": 0}
         if abs(over["drift"] or 0) >= 1:
             insights.append(f"Most overweight: {over['symbol']} ({over['weight']:.1f}% vs target {over['target']:.0f}%). "
                             f"Most underweight: {under['symbol']} ({under['weight']:.1f}% vs {under['target']:.0f}%).")
@@ -257,6 +280,14 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
         "insights": insights,
         "settings": settings_snapshot(cfg),
         "price_error": None,
+        "market": ({**snap.get("regime", {}), "news": snap.get("news")} if picks_on else None),
+        "ranking": (snap.get("ranking", [])[:30] if picks_on else []),
+        "model": (snap.get("model") if picks_on else None),
+        "missing": (snap.get("missing", []) if picks_on else []),
+        "picks": ({"holdings": [r for r in rows if r["role"] == "pick"], "waiting": _r(state.satellite_cash),
+                   "satellite_pct": sat_pct, "top_n": cfg.picker.top_n, "keep_rank": cfg.picker.keep_rank,
+                   "next_review": sip_date, "last_review": state.last_rotation_month,
+                   "analysed_at": snap.get("generated_at")} if picks_on else None),
     }
 
 
@@ -272,7 +303,11 @@ def write(cfg: Config, out: Path, mode: str = "paper", now: datetime | None = No
         closes = (source or make_source(cfg)).closes(now.date())
         if broker is None:
             broker = GrowwBroker() if mode == "live" else PaperBroker(cfg, Store(cfg.state_path, mode).load())
-        data = build(cfg, mode, now, broker.holdings(), broker.avg_prices(), broker.cash(), closes, preview_text)
+        snap = None
+        if cfg.picker.enabled:
+            from . import picker
+            snap = picker.load_snapshot(cfg)
+        data = build(cfg, mode, now, broker.holdings(), broker.avg_prices(), broker.cash(), closes, preview_text, snap)
     except PriceError as exc:
         data = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
         data.update({"generated_at": now.isoformat(timespec="minutes"), "price_error": str(exc),

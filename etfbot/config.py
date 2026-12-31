@@ -73,6 +73,28 @@ class Alerts:
 
 
 @dataclass
+class Picker:
+    enabled: bool = True
+    satellite_pct: float = 30          # share of each SIP that goes to the bot's picks
+    initial_amount: float = 0          # one-time amount to start the picks part
+    top_n: int = 3                     # how many picks to hold
+    keep_rank: int = 6                 # a held pick is sold only when it drops below this rank
+    min_buy: float = 1000              # smallest amount worth buying picks with
+    min_daily_value: float = 10000000  # liquidity: average daily traded value (Rs 1 crore)
+    retrain_days: int = 30             # re-learn the ranking weights this often
+    universe_file: str = "universe.yaml"
+    regime_index: str = "^NSEI"
+    vix_index: str = "^INDIAVIX"
+
+
+@dataclass
+class News:
+    enabled: bool = True
+    brake_score: float = -0.35         # news mood at or below this pauses new pick buys and dip top-ups
+    min_headlines: int = 8             # fewer headlines than this: mood is not used
+
+
+@dataclass
 class Config:
     etfs: list[ETF]
     live_trading_enabled: bool = False
@@ -86,6 +108,8 @@ class Config:
     risk: Risk = field(default_factory=Risk)
     paper: Paper = field(default_factory=Paper)
     alerts: Alerts = field(default_factory=Alerts)
+    picker: Picker = field(default_factory=Picker)
+    news: News = field(default_factory=News)
     base_dir: Path = Path(".")
 
     def etf(self, symbol: str) -> ETF:
@@ -144,7 +168,7 @@ def load_config(path: str | Path) -> Config:
         raise ConfigError(f"ETF weights must add up to 1.0 (they add up to {total:.3f}).")
 
     sections = {"sip": SIP, "trend_filter": TrendFilter, "dip_topup": DipTopup, "rebalance": Rebalance,
-                "risk": Risk, "paper": Paper, "alerts": Alerts}
+                "risk": Risk, "paper": Paper, "alerts": Alerts, "picker": Picker, "news": News}
     kwargs = {name: _section(cls, raw.pop(name, None), name) for name, cls in sections.items()}
     top = {"live_trading_enabled", "price_source", "csv_folder", "state_folder"}
     unknown = set(raw) - top
@@ -160,4 +184,8 @@ def load_config(path: str | Path) -> Config:
         raise ConfigError("risk limits must be above 0")
     if not 0 <= cfg.risk.limit_buffer_pct <= 2:
         raise ConfigError("risk.limit_buffer_pct should be between 0 and 2")
+    if not 0 <= cfg.picker.satellite_pct <= 100:
+        raise ConfigError("picker.satellite_pct must be between 0 and 100")
+    if cfg.picker.top_n < 1 or cfg.picker.keep_rank < cfg.picker.top_n:
+        raise ConfigError("picker.top_n must be at least 1 and keep_rank at least top_n")
     return cfg

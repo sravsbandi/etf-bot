@@ -83,11 +83,35 @@ def run(cfg: Config, live: bool = False, today: date | None = None, now: datetim
     except Exception as exc:
         return finish([f"Could not read holdings/cash: {exc}", "No orders placed."])
 
-    plan = decide(cfg, today, closes, holdings, state)
+    month = today.strftime("%Y-%m")
+    an, pplan, rotation_due = None, None, False
+    if cfg.picker.enabled:
+        try:
+            from . import picker
+            an = picker.analyze(cfg, today, now)
+            picker.save_snapshot(cfg, an, now, state.satellite_holdings)
+        except Exception as exc:
+            an = None
+            lines.append(f"ETF picker skipped today: {exc}")
+    brake = bool(an and an.news.get("brake"))
+    sip_due_now = cfg.sip.enabled and today.day >= cfg.sip.day_of_month and state.last_sip_month != month
+    core_sip = cfg.sip.amount * (1 - cfg.picker.satellite_pct / 100) if an is not None else None
+    plan = decide(cfg, today, closes, holdings, state, sip_amount=core_sip, allow_dip=not brake)
+    if an is not None:
+        from . import picker
+        rotation_due = sip_due_now and state.last_rotation_month != month
+        pplan = picker.plan(cfg, an, state, holdings, sip_due=sip_due_now, rotation_due=rotation_due)
+        plan.intents += pplan.intents
+        plan.notes += pplan.notes
+        for sym, c in an.closes.items():
+            closes.setdefault(sym, c)
+        lines.append(f"Market: {an.regime['label']} · news {an.news.get('label', '-')} · top picks: "
+                     + (", ".join(r["symbol"] for r in an.ranking if r["rank"] and r["rank"] <= cfg.picker.top_n) or "none eligible"))
     intents, risk_notes = risk.check(cfg, plan.intents, closes, cash, holdings)
 
-    price = {s: float(c.iloc[-1]) for s, c in closes.items()}
+    price = {s: float(c.iloc[-1]) for s, c in closes.items() if len(c)}
     etf_value = sum(holdings.get(e.symbol, 0) * price[e.symbol] for e in cfg.etfs)
+    etf_value += sum(int(q) * price.get(sym, 0) for sym, q in state.satellite_holdings.items())
     lines.append(f"ETF holdings {_money(etf_value)} · cash available {_money(cash)}")
 
     placed = []
@@ -121,9 +145,26 @@ def run(cfg: Config, live: bool = False, today: date | None = None, now: datetim
         lines += [f"• {n}" for n in notes]
 
     if not dry_run:
-        month = today.strftime("%Y-%m")
-        if plan.sip_due and any("SIP" in i.reason for i in placed):
+        if sip_due_now and (any("SIP" in i.reason for i in placed) or any(i.bucket == "pick" and i.side == "BUY" for i in placed)):
             state.last_sip_month = month
+        if pplan is not None:
+            earmark = state.satellite_cash + pplan.initial + (pplan.sip_share if state.last_sip_month == month and sip_due_now else 0)
+            for i in placed:
+                if i.bucket != "pick":
+                    continue
+                held = int(state.satellite_holdings.get(i.symbol, 0))
+                if i.side == "BUY":
+                    state.satellite_holdings[i.symbol] = held + i.qty
+                    earmark -= i.value
+                else:
+                    state.satellite_holdings[i.symbol] = max(0, held - i.qty)
+                    earmark += i.value
+            state.satellite_holdings = {k: v for k, v in state.satellite_holdings.items() if v > 0}
+            state.satellite_cash = round(max(0.0, earmark), 2)
+            if pplan.initial:
+                state.satellite_started = True
+            if rotation_due:
+                state.last_rotation_month = month
         if plan.dip_symbol and any(i.symbol == plan.dip_symbol and "dip" in i.reason for i in placed):
             if state.dip_month != month:
                 state.dip_month, state.dip_count = month, 0
