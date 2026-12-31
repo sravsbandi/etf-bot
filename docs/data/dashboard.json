@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T18:21+05:30",
+ "generated_at": "2026-12-31T18:28+05:30",
  "mode": "paper",
  "paused": false,
  "prices_as_of": "2026-12-31",
@@ -17,7 +17,9 @@
   "total_bought": 9996.06
  },
  "schedule": {
-  "next_run": "2027-01-01T10:30+05:30",
+  "next_run": "2027-01-01T09:20+05:30",
+  "watch": true,
+  "watch_window": "09:20–15:20",
   "next_sip": "2027-01-05",
   "sip_status": "Done for Dec 2026",
   "last_run": "2026-12-31",
@@ -42,7 +44,15 @@
    "fund": "Nippon India ETF Nifty 50 BeES",
    "weight": 52.03,
    "target": 50.0,
-   "drift": 2.03
+   "drift": 2.03,
+   "if_sold_net": -45.45,
+   "if_sold_net_pct": -0.874,
+   "if_sold_charges": 29.97,
+   "if_sold_tax": 0.0,
+   "tp_trigger": 308.86,
+   "tp_to_pct": 7.22,
+   "tp_applies": true,
+   "tax_class": "equity"
   },
   {
    "symbol": "JUNIORBEES",
@@ -61,7 +71,15 @@
    "fund": "Nippon India ETF Nifty Next 50 Junior BeES",
    "weight": 15.55,
    "target": 20.0,
-   "drift": -4.45
+   "drift": -4.45,
+   "if_sold_net": -34.22,
+   "if_sold_net_pct": -2.202,
+   "if_sold_charges": 29.58,
+   "if_sold_tax": 0.0,
+   "tp_trigger": 840.96,
+   "tp_to_pct": 8.54,
+   "tp_applies": true,
+   "tax_class": "equity"
   },
   {
    "symbol": "GOLDBEES",
@@ -80,7 +98,15 @@
    "fund": "Nippon India ETF Gold BeES",
    "weight": 22.39,
    "target": 20.0,
-   "drift": 2.39
+   "drift": 2.39,
+   "if_sold_net": -36.18,
+   "if_sold_net_pct": -1.616,
+   "if_sold_charges": 29.58,
+   "if_sold_tax": 0.0,
+   "tp_trigger": 110.48,
+   "tp_to_pct": 8.91,
+   "tp_applies": true,
+   "tax_class": "gold"
   },
   {
    "symbol": "LIQUIDBEES",
@@ -99,7 +125,15 @@
    "fund": "Nippon India ETF Nifty 1D Rate Liquid BeES",
    "weight": 10.03,
    "target": 10.0,
-   "drift": 0.03
+   "drift": 0.03,
+   "if_sold_net": -32.54,
+   "if_sold_net_pct": -3.244,
+   "if_sold_charges": 29.54,
+   "if_sold_tax": 0.0,
+   "tp_trigger": null,
+   "tp_to_pct": null,
+   "tp_applies": false,
+   "tax_class": "debt"
   }
  ],
  "investing": {
@@ -261,6 +295,145 @@
   },
   "picks_setting_pct": 30.0,
   "core_count": 4
+ },
+ "profits": {
+  "if_sold_net": -148.39,
+  "if_sold_charges": 118.67,
+  "if_sold_tax": 0.0,
+  "charges_paid": 0,
+  "tax_booked": 0.0,
+  "realised_net": 0,
+  "redeploy": {},
+  "extra_sip": 0.0,
+  "carry": [],
+  "target": 5,
+  "auto": false,
+  "week_spent": 9996.06,
+  "week_limit": 15000
+ },
+ "watch": null,
+ "timing": {
+  "intraday": {
+   "status": "trained, not better",
+   "trained_at": "2026-12-31",
+   "rebound_pct": 0.1,
+   "pullback_pct": 0.5,
+   "days": 60,
+   "symbols": [
+    "GOLDBEES.NS",
+    "JUNIORBEES.NS",
+    "NIFTYBEES.NS"
+   ],
+   "test_from": "2026-12-03",
+   "buy": {
+    "test_vs_vwap_pct": 0.096,
+    "test_above_low_pct": 0.546,
+    "test_1030_vs_vwap_pct": 0.014,
+    "test_open_vs_vwap_pct": 0.069,
+    "grid": {
+     "0.1": -0.037,
+     "0.15": -0.016,
+     "0.2": -0.026,
+     "0.3": -0.014,
+     "0.4": -0.031,
+     "0.5": -0.02,
+     "0.75": -0.017,
+     "1.0": 0.005
+    },
+    "saving_vs_1030_pct": -0.082
+   },
+   "sell": {
+    "test_vs_vwap_pct": -0.031,
+    "test_below_high_pct": 0.515,
+    "test_close_vs_vwap_pct": -0.007,
+    "grid": {
+     "0.1": -0.041,
+     "0.15": -0.024,
+     "0.2": -0.022,
+     "0.3": 0.031,
+     "0.4": 0.08,
+     "0.5": 0.089,
+     "0.75": 0.071,
+     "1.0": 0.068
+    }
+   },
+   "note": "On the last 20 trading days (not used for learning), the buy rule paid 0.10% above the day's average price, 0.08% more than buying at 10:30, and 0.55% above the day's low. It did not beat buying at 10:30 on those days, so the default settings are used."
+  },
+  "take_profit": {
+   "status": "tested",
+   "windows": {
+    "long": {
+     "from": "2017-01-02",
+     "to": "2026-12-31",
+     "years": 10.0,
+     "sip_only": {
+      "invested": 1200000,
+      "final_after_tax": 2138149.0,
+      "profit": 938149.0,
+      "profit_pct": 78.18,
+      "xirr_pct": 11.14,
+      "sells": 0,
+      "charges": 2732.0,
+      "tax": 108448.0
+     },
+     "take_profit": {
+      "invested": 1200000,
+      "final_after_tax": 1306448.0,
+      "profit": 106448.0,
+      "profit_pct": 8.87,
+      "xirr_pct": 1.68,
+      "sells": 56,
+      "charges": 7804.0,
+      "tax": 120522.0
+     },
+     "difference": -831701.0
+    },
+    "recent": {
+     "from": "2024-12-31",
+     "to": "2026-12-31",
+     "years": 2.0,
+     "sip_only": {
+      "invested": 250000,
+      "final_after_tax": 259735.0,
+      "profit": 9735.0,
+      "profit_pct": 3.89,
+      "xirr_pct": 3.62,
+      "sells": 0,
+      "charges": 795.0,
+      "tax": 1391.0
+     },
+     "take_profit": {
+      "invested": 250000,
+      "final_after_tax": 152038.0,
+      "profit": -97962.0,
+      "profit_pct": -39.18,
+      "xirr_pct": -39.87,
+      "sells": 13,
+      "charges": 1385.0,
+      "tax": 5000.0
+     },
+     "difference": -107697.0
+    }
+   },
+   "target_grid": {
+    "3": 1590659.0,
+    "5": 1306448.0,
+    "8": 3997729.0,
+    "10": 4175558.0,
+    "15": 1848403.0,
+    "20": 2020261.0,
+    "30": 2025473.0
+   },
+   "best_target": 10,
+   "hold_final": 2138149.0,
+   "helps": false,
+   "note": "Over 10 years a ₹10,000 monthly SIP into your ETFs ended at ₹2,138,149 after all charges and tax by just holding, and ₹1,306,448 with the 5% take-profit rule (56 sales). Taking profits earned less: each sale pays charges and tax, and the money often has to be bought back higher.",
+   "take_profit_pct": 5,
+   "tested_at": "2026-12-31"
+  },
+  "status": "trained, not better",
+  "rebound_pct": 0.1,
+  "pullback_pct": 0.5
  },
  "analysis": [
   {
@@ -1334,7 +1507,11 @@
    "reason": "SIP",
    "status": "FILLED (paper)",
    "order_id": "",
-   "note": "costs ₹1.00"
+   "note": "costs ₹1.00",
+   "time": "",
+   "charges": "",
+   "tax": "",
+   "net_profit": ""
   },
   {
    "date": "2026-12-31",
@@ -1347,7 +1524,11 @@
    "reason": "SIP",
    "status": "FILLED (paper)",
    "order_id": "",
-   "note": "costs ₹2.24"
+   "note": "costs ₹2.24",
+   "time": "",
+   "charges": "",
+   "tax": "",
+   "net_profit": ""
   },
   {
    "date": "2026-12-31",
@@ -1360,7 +1541,11 @@
    "reason": "SIP",
    "status": "FILLED (paper)",
    "order_id": "",
-   "note": "costs ₹1.55"
+   "note": "costs ₹1.55",
+   "time": "",
+   "charges": "",
+   "tax": "",
+   "net_profit": ""
   },
   {
    "date": "2026-12-31",
@@ -1373,7 +1558,11 @@
    "reason": "SIP",
    "status": "FILLED (paper)",
    "order_id": "",
-   "note": "costs ₹5.20"
+   "note": "costs ₹5.20",
+   "time": "",
+   "charges": "",
+   "tax": "",
+   "net_profit": ""
   }
  ],
  "runs": [
@@ -1495,6 +1684,7 @@
   "risk": {
    "max_order_value": 25000,
    "max_daily_spend": 30000,
+   "max_weekly_spend": 15000,
    "min_cash_reserve": 0,
    "limit_buffer_pct": 0.3,
    "max_price_jump_pct": 8,
@@ -1525,6 +1715,46 @@
    "enabled": true,
    "brake_score": -0.35,
    "min_headlines": 8
+  },
+  "charges": {
+   "brokerage_pct": 0.1,
+   "brokerage_max": 20,
+   "brokerage_min": 5,
+   "stt_sell_equity_etf_pct": 0.001,
+   "stamp_buy_pct": 0.015,
+   "exchange_pct": 0.00297,
+   "sebi_pct": 0.0001,
+   "ipft_pct": 0.0001,
+   "dp_per_sell": 20,
+   "gst_pct": 18
+  },
+  "tax": {
+   "slab_rate_pct": 30,
+   "stcg_equity_pct": 20,
+   "ltcg_pct": 12.5,
+   "ltcg_exemption": 125000,
+   "cess_pct": 4
+  },
+  "trading": {
+   "take_profit": true,
+   "take_profit_pct": 5,
+   "take_profit_auto": false,
+   "take_profit_skip_roles": [
+    "safe"
+   ],
+   "rebuy_dip_pct": 3,
+   "rebuy_max_days": 30,
+   "max_buy_charge_pct": 1.0,
+   "intraday": true,
+   "rebound_pct": 0.3,
+   "pullback_pct": 0.3,
+   "use_trained": true,
+   "poll_seconds": 60,
+   "start": "09:20",
+   "buy_deadline": "15:10",
+   "end": "15:20",
+   "risk_checks": true,
+   "stop_loss_pct": 0
   },
   "etfs": [
    {
