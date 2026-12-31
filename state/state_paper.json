@@ -1,0 +1,27 @@
+{
+  "last_run_date": "2026-12-31",
+  "last_sip_month": "2026-12",
+  "dip_month": null,
+  "dip_count": 0,
+  "dip_last": {},
+  "pending_orders": [],
+  "paper_cash": 89993.95,
+  "paper_holdings": {
+    "NIFTYBEES": {
+      "qty": 18,
+      "avg": 288.92
+    },
+    "JUNIORBEES": {
+      "qty": 2,
+      "avg": 777.11
+    },
+    "GOLDBEES": {
+      "qty": 22,
+      "avg": 101.74
+    },
+    "LIQUIDBEES": {
+      "qty": 1,
+      "avg": 1003.0
+    }
+  }
+}

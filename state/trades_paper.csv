@@ -1,0 +1,5 @@
+date,mode,symbol,side,qty,limit_price,value,reason,status,order_id,note
+2026-12-31,paper,NIFTYBEES,BUY,18,288.92,5200.56,SIP,FILLED (paper),,costs ₹5.20
+2026-12-31,paper,JUNIORBEES,BUY,2,777.11,1554.22,SIP,FILLED (paper),,costs ₹1.55
+2026-12-31,paper,GOLDBEES,BUY,22,101.74,2238.28,SIP,FILLED (paper),,costs ₹2.24
+2026-12-31,paper,LIQUIDBEES,BUY,1,1003.0,1003.0,SIP,FILLED (paper),,costs ₹1.00
