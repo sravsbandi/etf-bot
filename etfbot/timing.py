@@ -261,7 +261,8 @@ def simulate(cfg: Config, px: pd.DataFrame, take_profit: bool, tp_pct: float | N
                 r = redeploy[s]
                 if p <= r["price"] * (1 - tr.rebuy_dip_pct / 100):
                     spent = buy(s, r["amount"], p, d)
-                    cash -= spent
+                    cash -= spent + (r["amount"] - spent)
+                    extra += r["amount"] - spent          # the few rupees left over join the next SIP
                     del redeploy[s]
                 elif (d - r["date"]).days >= tr.rebuy_max_days:
                     extra += r["amount"]
@@ -280,7 +281,8 @@ def simulate(cfg: Config, px: pd.DataFrame, take_profit: bool, tp_pct: float | N
                     ltcg[fy] = ltcg.get(fy, 0.0) + est["lt_gain"]
                 lots[s] = []
                 cash += net_cash
-                redeploy[s] = {"amount": net_cash, "price": p, "date": d}
+                prev = redeploy.get(s)
+                redeploy[s] = {"amount": net_cash + (prev["amount"] if prev else 0.0), "price": p, "date": d}
                 sells += 1
     end = dates[-1]
     final = cash + extra          # money from profit sales waiting for the next SIP still belongs to you

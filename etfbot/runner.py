@@ -179,10 +179,13 @@ def run(cfg: Config, live: bool = False, today: date | None = None, now: datetim
             state.satellite_holdings[it.symbol] = held + it.qty if it.side == "BUY" else max(0, held - it.qty)
             state.satellite_holdings = {k: v for k, v in state.satellite_holdings.items() if v > 0}
         if it.kind in ("takeprofit", "stoploss") and it.bucket == "core":
-            state.redeploy[it.symbol] = {"amount": round(it.value - ch["total"], 2), "sell_price": it.limit_price,
-                                         "date": today.isoformat()}
+            prev = state.redeploy.get(it.symbol)
+            state.redeploy[it.symbol] = {"amount": round(it.value - ch["total"] + (prev["amount"] if prev else 0.0), 2),
+                                         "sell_price": it.limit_price, "date": today.isoformat()}
         if it.kind == "rebuy":
-            state.redeploy.pop(it.symbol, None)
+            left = state.redeploy.pop(it.symbol, {}).get("amount", 0.0) - it.value - ch["total"]
+            if left > 1:
+                state.extra_sip = round(state.extra_sip + left, 2)     # leftover joins the next SIP
         if it.kind == "carry":
             state.carry = [c for c in state.carry if c["symbol"] != it.symbol]
         if live and res.get("order_id"):
