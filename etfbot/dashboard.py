@@ -160,8 +160,16 @@ def profit_view(cfg: Config, rows: list, trades: list, state, today: date) -> di
         tot["net"] += chk["net_profit"]
         tot["charges"] += chk["charges"]["total"]
         tot["tax"] += chk["tax"]
+    from .charges import order_charges
     realised = sum(float(t["net_profit"]) for t in trades if t.get("net_profit") not in (None, "") and _filled(t))
-    paid = sum(float(t["charges"]) for t in trades if t.get("charges") not in (None, "") and _filled(t))
+    paid = 0.0
+    for t in trades:
+        if not _filled(t):
+            continue
+        if t.get("charges") not in (None, ""):
+            paid += float(t["charges"])
+        elif t.get("value"):       # trades from before charges were recorded: estimate them
+            paid += order_charges(t.get("side", "BUY"), float(t["value"]), tc.get(t.get("symbol"), "equity"), cfg.charges)["total"]
     return {"if_sold_net": round(tot["net"], 2), "if_sold_charges": round(tot["charges"], 2), "if_sold_tax": round(tot["tax"], 2),
             "charges_paid": round(paid, 2), "tax_booked": round(state.tax_est, 2), "realised_net": round(realised, 2),
             "redeploy": state.redeploy, "extra_sip": state.extra_sip, "carry": state.carry, "target": target,
