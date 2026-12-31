@@ -60,8 +60,9 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--canvas); color: var(--ink);
   font: 15px/1.5 "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-variant-numeric: tabular-nums;
 }
+/* aligned figures only where numbers line up in columns (in this font the setting also widens punctuation) */
+td.num, .ledger .v, .facts dd, .tip div span:last-child, .chart .axis text { font-variant-numeric: tabular-nums; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
