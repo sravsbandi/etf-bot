@@ -106,3 +106,9 @@ paper:
 # Run summary to your phone via Telegram (needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env).
 alerts:
   telegram: false
+
+# Smart trading. Profit is always counted after Groww's charges and the tax on the gain.
+trading:
+  take_profit: true
+  take_profit_pct: 5         # used only when take_profit_auto is false
+  take_profit_auto: true     # the bot uses the target (or plain holding) that did best over the last 10 years
