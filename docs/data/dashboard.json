@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T16:45+05:30",
+ "generated_at": "2026-12-31T16:57+05:30",
  "mode": "paper",
  "paused": false,
  "prices_as_of": "2026-12-31",
@@ -10,8 +10,8 @@
   "gain_pct": -0.3,
   "cash": 89993.95,
   "total": 99960.29,
-  "day_change": 60.08,
-  "day_change_pct": 0.61,
+  "day_change": -29.72,
+  "day_change_pct": -0.3,
   "starting_cash": 100000.0,
   "trades": 4,
   "total_bought": 9996.06
@@ -35,6 +35,11 @@
    "invested": 5200.56,
    "gain": -15.48,
    "gain_pct": -0.3,
+   "prev_close": 285.99,
+   "day_change": -15.48,
+   "day_pct": -0.3,
+   "price_day_pct": 0.72,
+   "fund": "Nippon India ETF Nifty 50 BeES",
    "weight": 52.03,
    "target": 35.0,
    "drift": 17.03
@@ -49,6 +54,11 @@
    "invested": 1554.22,
    "gain": -4.64,
    "gain_pct": -0.3,
+   "prev_close": 767.67,
+   "day_change": -4.64,
+   "day_pct": -0.3,
+   "price_day_pct": 0.93,
+   "fund": "Nippon India ETF Nifty Next 50 Junior BeES",
    "weight": 15.55,
    "target": 14.0,
    "drift": 1.55
@@ -63,6 +73,11 @@
    "invested": 2238.28,
    "gain": -6.6,
    "gain_pct": -0.29,
+   "prev_close": 101.05,
+   "day_change": -6.6,
+   "day_pct": -0.29,
+   "price_day_pct": 0.39,
+   "fund": "Nippon India ETF Gold BeES",
    "weight": 22.39,
    "target": 14.0,
    "drift": 8.39
@@ -77,6 +92,11 @@
    "invested": 1003.0,
    "gain": -3.0,
    "gain_pct": -0.3,
+   "prev_close": 1000.0,
+   "day_change": -3.0,
+   "day_pct": -0.3,
+   "price_day_pct": 0.0,
+   "fund": "Nippon India ETF Nifty 1D Rate Liquid BeES",
    "weight": 10.03,
    "target": 7.0,
    "drift": 3.03
@@ -1341,6 +1361,14 @@
  ],
  "runs": [
   {
+   "time": "2026-12-31 16:56",
+   "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.",
+   "orders": 0,
+   "failed": 0,
+   "mode": "paper",
+   "dry_run": true
+  },
+  {
    "time": "2026-12-31 16:45",
    "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.",
    "orders": 0,
@@ -1390,13 +1418,13 @@
   }
  ],
  "preview": {
-  "time": "2026-12-31T16:45+05:30",
+  "time": "2026-12-31T16:57+05:30",
   "text": "ETF bot · PAPER · DRY RUN · 31 Dec 2026\nMarket: Risk-on · news Mixed · top picks: HEALTHIETF, PHARMABEES, PVTBANIETF\nETF holdings ₹9,966 · cash available ₹89,994\nNo orders today.\n"
  },
  "insights": [
   "Market situation: Risk-on. Conditions favour buying: picks are bought normally.",
   "The ranking model's top picks today: HEALTHIETF, PHARMABEES, PVTBANIETF.",
-  "News mood +0.05 (mixed) from 351 headlines.",
+  "News mood +0.10 (mixed) from 355 headlines.",
   "Your ETF holdings are worth ₹9,966, down ₹30 (-0.30%) on ₹9,996 invested.",
   "Most overweight: NIFTYBEES (52.0% vs target 35%). Most underweight: JUNIORBEES (15.6% vs 14%).",
   "Next SIP of ₹10,000 on 5 Jan: at today's prices most of it would go to NIFTYBEES (≈₹4,798) and JUNIORBEES (≈₹2,444).",
@@ -1518,24 +1546,52 @@
    },
    {
     "name": "News mood",
-    "value": "+0.05 from 351 headlines",
+    "value": "+0.10 from 355 headlines",
     "effect": 0,
     "text": "Mixed"
    }
   ],
   "meaning": "Conditions favour buying: picks are bought normally.",
   "news": {
-   "score": 0.05,
+   "score": 0.1,
    "label": "Mixed",
-   "count": 351,
-   "scored": 154,
+   "count": 355,
+   "scored": 156,
    "usable": true,
    "brake": false,
    "headlines": [
     {
+     "title": "Markets wrap up last trading session of 2026 on bullish note; Sensex, Nifty down over 3% annually",
+     "source": "Deccan Herald",
+     "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQclZJb0FwajY5WllFa0s2UnJyT3pDX3V2cmdPbXk3UUZUYVQ1VzhQSFozR2Vrb29kdEFwUUZCdk83TzB6OTR4d2Z6NTc2NUFDRVVCa05zQzAzRTE0MWx0TnpKRVZpSVczeHhyUFR0YlViUk5uamRIcTFQaHdUOHRSSkhJbmRoOEptMm0tUXNVeDRDUndycDRBRm8tZEdvN3p6Y3Jjd3JSazNYMGMzUVNlcEN5XzQwMEJocnUyRzdvR3dnbDItWTEtanFnNkcyNWFDZGhPbklCMUcyMktXWmRWODNB?oc=5",
+     "time": "2026-12-31T11:17+00:00",
+     "score": 1.0,
+     "tags": [
+      "US markets"
+     ]
+    },
+    {
+     "title": "India's Adani Electricity's debut debt sale sees strong investor interest, bankers say",
+     "source": "marketscreener.com",
+     "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxQbExYZDVyV21QZ0xGaGxLSmlJWFZEV1VaenNpM3Vub0ZsdDVLSlRVNDY0N1BNRE1tVTFwRXZaQzFuU2VwS1ZtQlpmR2JYc1AzN3JaTTFEcGZ3bFZBazVtdWZDN1JxbF9kaW50UU41N1BVeGpzMkNZcEVPZk9vNTlfa3gyM0c0S3FXLXp5Wkd0UndZZVdxMzZGdXBrU0JjZTh6MmlnMlFqc3d3REVMTkZaZ0psZXNzcUZTSGYtZjVvSlpNQ3FTUGVEQWRZODJRdno4czJiVw?oc=5",
+     "time": "2026-12-31T11:13+00:00",
+     "score": 1.0,
+     "tags": [
+      "Banks"
+     ]
+    },
+    {
      "title": "Sensex rebounds 784 points from day's low, Nifty tops 25,300; markets end decade-long run of annual gains",
      "source": "Fortune India",
-     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQUVRqQ0NSb0hGRjlqRzZrb09wc1hmRUdXQjVFdXZrYlN1WVNDQnZXMXNLdTJlQ3hkaUx6SjBVTEtCSFRxR2dfdmRDeXhWeTJUUTE5blhibHpwMm9KS2NvMUhMdFFjYnZoU09lSWxMVWhleG52M3o3a1dsN1dxR1hYNF8xb2J1VTF5S3BVcVBVUGNQR3JCUzdPb2h0cW9wWDh2ZzlQdVBJQl9jZ0JIWi1hWGExQ2tGRlp3ZGMxWGM1NURmZ1NpQWZZQ2R0WG5oMk9EdXJsX0tnMEt3c3RxWENVY1VRUnhFQdIB8wFBVV95cUxQXzQyaVM0TEJZcXpNRjdjV25GVE5CbDVfNTgybDVvQ2xlSDlwTktFemN4dGhITks4eTdLVEpnX2Y1MW1xaTM4cHVtdjV1OHRvYjhWVXFmeDd5alJIRFhSLXc4eFJibkQ3SldXclcyUlBtSmpid0JPU0NRYkp0dFN2Rm5hczhMNzV6S045aGdVcUdGVzA0RUkxM2I3UWdrQ0liU0U2aGFINDZRVTEwdnFhNU9JaVhiOWNCdDZvV1g5dEZIOWItWjQ2MTlNVG9tc3h2OXJQQU5mbE15ck5GckVzYTNaYW5TQmpsWXFkckdIU0V2QXM?oc=5",
+     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQUVRqQ0NSb0hGRjlqRzZrb09wc1hmRUdXQjVFdXZrYlN1WVNDQnZXMXNLdTJlQ3hkaUx6SjBVTEtCSFRxR2dfdmRDeXhWeTJUUTE5blhibHpwMm9KS2NvMUhMdFFjYnZoU09lSWxMVWhleG52M3o3a1dsN1dxR1hYNF8xb2J1VTF5S3BVcVBVUGNQR3JCUzdPb2h0cW9wWDh2ZzlQdVBJQl9jZ0JIWi1hWGExQ2tGRlp3ZGMxWGM1NURmZ1NpQWZZQ2R0WG5oMk9EdXJsX0tnMEt3c3RxWENVY1VRUnhFQQ?oc=5",
+     "time": "2026-12-31T11:11+00:00",
+     "score": 1.0,
+     "tags": []
+    },
+    {
+     "title": "Sensex, Nifty rebound on year-end, but snap 10-year winning streak; what’s next in 2027?",
+     "source": "The Financial Express",
+     "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPMHF5ZFUtNWN2YlFTenBuLTRaMEFYWlZOUmZLY3FaNS1ocUlONmF0RV9QZFAwaE9uUExtOVF6dWNldjdKaHhIM25Ndk9SaXFrQ3YwOXNreS1fdGZ6bk5lQWxrU2dHMk01UG11bFExdFJVV3BXM2QybWN5Ml9BUmEyUGxXOWxkbVUzblVDdE96MHlaa3pSUlZIQThMVF8wVi1mRmdGQUFXcTU2SmNjTTJHNnY3WFZHeGJUS0lwN0FVbG82a0FwMV9YZ3MwbzDSAdMBQVVfeXFMTUZCWE9CQ2ZlRlo2T1hGalZtS2pwVjJ1a1M3ZHFiX290akdPb3ktWEpwcUZ1eW1TTm1WQjFXaWh1YXZPT1JGaFhVejFxZE1lSmpuN0dqOE9QS1NIcjZxczJFeE5fellSOHJTS2JSTHFFb20xLTc0d1RnUzZjcDR2bGIzVnFOVUpiOG5hckxVTnRyYS1YNW84dlgzU0l1YnRkVnRTRk1GSUVtNWJncXl3RFJNcjJxZ2M2eThTZzBPbG15UWRESklBNHFZbG1oLTFuVmFwMA?oc=5",
      "time": "2026-12-31T11:11+00:00",
      "score": 1.0,
      "tags": []
@@ -1640,33 +1696,6 @@
      "link": "https://economictimes.indiatimes.com/markets/stocks/stock-market-in-2026-crashes-ipos-and-shockers/videoshow/137196946.cms",
      "time": "2026-12-31T16:11+05:30",
      "score": -1.0,
-     "tags": []
-    },
-    {
-     "title": "Wall Street Braces for Final Trading Day of 2026 as Oil Prices Jump 5%",
-     "source": "TipRanks",
-     "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOaVJobnY1NlFJTl95OTlhQ3M4QVNnOEZiMVE4X0kySVVxMFMzVUJjV1I0ZXBCMC05dHRoeUpyeVU3RTY1SUJ1Z20zU2hkbHBhME8wM2NkNEZBXy02eWhLUGZZenNMV0xuaGFsb1J2MUlRbkd4M3F2ak9zOGFsS3FCOFUtb1QwVVdmU29yWUxGQkJGRVY3ZXdqUWpoWW5oQ3N0?oc=5",
-     "time": "2026-12-31T10:39+00:00",
-     "score": 1.0,
-     "tags": [
-      "Oil & gas",
-      "US markets"
-     ]
-    },
-    {
-     "title": "India shares higher at close of trade; Nifty 50 up 0.72%",
-     "source": "Investing.com India",
-     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPb3N0UHNyTHR2cURmUkRMVzR0dFlfQl9Yc0NkNC1nTHdsTjFzUHBPc3JTd0hVUXVEcDk5cWkwdmhySU5pX0xuV21kUk5uMHVXQ1dGbjNXQVZRREtsaXFaeWJnLXBzeHByMWtfcHhaWk12V1FjVDZrSk1FOUluZTRIOWpYdV8tT1RsSVQ3azkxSF9rR2VJS011SldzOXN1S3FuRU1tdW5kdXhDUG9KM1E?oc=5",
-     "time": "2026-12-31T10:34+00:00",
-     "score": 1.0,
-     "tags": []
-    },
-    {
-     "title": "Sensex ends 2026's last trading day in green, Nifty above 25,300 | The gains were not broad-based | Inshorts",
-     "source": "Inshorts",
-     "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPUnp5Nk9nN2hYdFNRNUtDQ0pTRDJpaG11cmpmbm9HZnZSX1NYeHM3Mm9tNFE5b3FQcGI3WU9KU0RDVnpqOEpiNkltMl9OanNCRU5HMGhmdGFJUXRSVjdSQ2RDb2NLaGxZbzRDRzlySnBkdUJ3dUszejR2c1FQQjltdjlPRXdLWGtFTjJnVEFVT3V0MHlSdkNHYTE3bnZoWThUTlRpUHJVWVhCYknSAbABQVVfeXFMTnF4WHlkX0c1Q2MzSEtuYWVHeThSTEpwU0pxNUdDeVVoZ25jZ09La3Z4YzY1bFN1dTV1cGNUcGNWTU1PUHJjdUI1eEFNRFFCbW1yR3dnc3Z1OGl1bHR4bGs2RHhfaVh2NkpKcndWaHBXelBsQnNVRU9nb1VsM0JnWERMQk1wRVdKSjhld2pmdlMwQXVsNWlGYndscGlnakVYWF9qZTlZekV0M1N4aFBNRHg?oc=5",
-     "time": "2026-12-31T10:34+00:00",
-     "score": 1.0,
      "tags": []
     }
    ],
@@ -2745,6 +2774,6 @@
   "keep_rank": 6,
   "next_review": "2027-01-05",
   "last_review": null,
-  "analysed_at": "2026-12-31T16:45+05:30"
+  "analysed_at": "2026-12-31T16:56+05:30"
  }
 }
