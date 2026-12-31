@@ -146,6 +146,42 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .why.dip { border-color: var(--series-1); color: var(--series-1); }
 .why.rebalance { border-color: var(--loss); color: var(--loss); }
 
+/* holdings report */
+#reportPanel { margin-top: 20px; }
+.rsum { border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 16px; align-items: end; }
+.rsum .k { color: var(--ink-2); font-size: 13px; }
+.rsum .big { font-size: 30px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+.rsum .v { font-size: 18px; font-weight: 650; margin-top: 2px; }
+.rsum .p { font-size: 13px; font-weight: 600; }
+.rnote { font-size: 13px; color: var(--ink-3); margin: 10px 2px 0; }
+.rbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0 4px; flex-wrap: wrap; }
+.rbar h3 { margin: 0; font-size: 15px; }
+.rbar select { font: inherit; font-size: 13.5px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.rtable td, .rtable th { vertical-align: top; }
+.rtable .nm { font-weight: 700; }
+.rtable .fn { font-size: 12.5px; color: var(--ink-3); max-width: 320px; }
+.rtable .sub { display: block; font-size: 12.5px; color: var(--ink-3); font-weight: 400; margin-top: 2px; }
+.rtable td.r { text-align: right; white-space: nowrap; }
+.rtable th.r { text-align: right; }
+.rtable .tagpick { display: inline-block; margin-left: 6px; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--series-2) 16%, transparent); vertical-align: 1px; }
+.rtable tfoot td { font-weight: 700; border-top: 1px solid var(--rule); border-bottom: 0; }
+@media (max-width: 760px) {
+  .rsum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rsum > div:first-child { grid-column: 1 / -1; }
+  .rtable thead { display: none; }
+  .rtable tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule-2); }
+  .rtable td { padding: 0; border: 0; text-align: left; }
+  .rtable td.r { text-align: right; }
+  .rtable td.c-units { grid-column: 1; grid-row: 2; }
+  .rtable td.c-name { grid-column: 1; grid-row: 1; }
+  .rtable td.c-cur { grid-column: 2; grid-row: 1; }
+  .rtable td.c-ret { grid-column: 2; grid-row: 2; }
+  .rtable td.c-ltp { grid-column: 1 / -1; grid-row: 3; text-align: left; }
+  .rtable td.c-ltp .sub { display: inline; margin-left: 6px; }
+  .rtable tfoot tr { border-bottom: 0; }
+  .rtable .fn { max-width: none; }
+}
+
 /* the ETFs it invests in */
 .split { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; margin: 2px 0 8px; }
 .split span { display: block; height: 100%; }
@@ -164,9 +200,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .fcard .fund { font-size: 14px; font-weight: 600; line-height: 1.35; }
 .fcard .tracks { font-size: 12.5px; color: var(--ink-3); }
 .fcard .amt { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
-.fcard .amt b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.fcard .amt b { font-size: 20px; }
 .fcard .amt span { font-size: 13px; color: var(--ink-2); }
-.fcard .own { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fcard .own { font-size: 13px; color: var(--ink-2); }
 .fcard .st { font-size: 13px; line-height: 1.4; display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 6px; padding-top: 8px; margin-top: auto; border-top: 1px solid var(--rule-2); }
 .fcard .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; background: var(--ink-3); }
 .fcard .st.ok::before { background: var(--gain); }
@@ -377,7 +413,22 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
         <span><i class="future"></i>Coming up</span>
       </div>
     </div>
-    <div class="ledger" id="ledger"></div>
+  </section>
+
+  <section class="panel" id="reportPanel" aria-labelledby="repTitle">
+    <div class="panel-head"><h2 id="repTitle">Holdings</h2><p id="repTime"></p></div>
+    <div class="rsum" id="repSum"></div>
+    <p class="rnote" id="repNote"></p>
+    <div class="rbar">
+      <h3 id="repCount">Your ETFs</h3>
+      <label>Sort by <select id="repSort">
+        <option value="value">Current value</option>
+        <option value="ret">Returns %</option>
+        <option value="day">1D returns %</option>
+        <option value="name">Name A–Z</option>
+      </select></label>
+    </div>
+    <div class="scroll"><table class="rtable" id="repTable"></table></div>
   </section>
 
   <section class="panel" id="investPanel" aria-labelledby="invTitle" hidden>
@@ -635,7 +686,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     if (d.price_error) notice("Price problem on the last run: " + escapeHtml(d.price_error), "warn");
 
     renderTape(d);
-    renderLedger(s);
+    renderReport(d);
     renderChart(d.series || {});
     renderHoldings(d.holdings || []);
     renderInsights(d);
@@ -684,16 +735,38 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     }
   }
 
-  function renderLedger(s) {
-    const items = [
-      ["Holdings value", inr(s.value), s.day_change != null ? el("span", { class: signCls(s.day_change) }, `${s.day_change >= 0 ? "+" : "−"}${inr(Math.abs(s.day_change))} today`) : ""],
-      ["Money invested", inr(s.invested), `${s.trades ?? 0} trades so far`],
-      ["Gain", el("span", { class: signCls(s.gain) }, (s.gain >= 0 ? "+" : "−") + inr(Math.abs(s.gain || 0))), el("span", { class: signCls(s.gain_pct) }, pct(s.gain_pct, 2))],
-      ["Cash left", inr(s.cash), s.starting_cash ? `of ${inr(s.starting_cash)} starting` : "available to the bot"],
-      ["Total (holdings + cash)", inr(s.total), s.starting_cash ? el("span", { class: signCls(s.total - s.starting_cash) }, pct((s.total / s.starting_cash - 1) * 100, 2) + " overall") : ""],
-      ["Today's move", el("span", { class: signCls(s.day_change_pct) }, pct(s.day_change_pct, 2)), "on holdings"],
-    ];
-    $("ledger").replaceChildren(...items.map(([k, v, dd]) => el("div", {}, el("div", { class: "k" }, k), el("div", { class: "v" }, v), el("div", { class: "d" }, dd))));
+  const money = (x, sign = false) => x == null ? "–" : (sign ? (x > 0 ? "+" : x < 0 ? "−" : "") : (x < 0 ? "−" : "")) + inr(Math.abs(x));
+  const pctS = (x, d = 2) => x == null ? "" : `(${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}%)`;
+  let repSort = "value";
+  function renderReport(d) {
+    const s = d.summary || {};
+    $("repTime").textContent = d.prices_as_of ? `Prices as of ${fmtDate(d.prices_as_of, { day: "numeric", month: "short", year: "numeric" })}` : "";
+    const block = (k, v, p, cls) => el("div", {}, el("div", { class: "k" }, k), el("div", { class: "v " + (cls || "") }, v, p ? el("span", { class: "p" }, " " + p) : null));
+    $("repSum").replaceChildren(
+      el("div", {}, el("div", { class: "k" }, "Current value"), el("div", { class: "big" }, inr(s.value))),
+      block("Invested", inr(s.invested)),
+      block("Total returns", money(s.gain, true), pctS(s.gain_pct), signCls(s.gain)),
+      block("1D returns", money(s.day_change, true), pctS(s.day_change_pct), signCls(s.day_change)));
+    $("repNote").textContent = (d.mode === "paper" ? "Paper money. " : "") + `Cash not yet invested ${inr(s.cash)}` +
+      (s.starting_cash ? ` · holdings + cash ${inr(s.total)} (${pctS((s.total / s.starting_cash - 1) * 100).slice(1, -1)} on ${inr(s.starting_cash)})` : "");
+    const rows = (d.holdings || []).filter((r) => r.units > 0);
+    $("repCount").textContent = `Your ETFs (${rows.length})`;
+    const key = { value: (r) => -r.value, ret: (r) => -(r.gain_pct ?? -1e9), day: (r) => -(r.day_pct ?? -1e9), name: (r) => r.symbol }[repSort];
+    rows.sort((a, b) => { const x = key(a), y = key(b); return typeof x === "string" ? x.localeCompare(y) : x - y; });
+    if (!rows.length) { $("repTable").replaceChildren(el("tbody", {}, el("tr", {}, el("td", { class: "empty" }, "No holdings yet. The first SIP will buy them.")))); return; }
+    $("repTable").replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", {}, "ETF"), el("th", {}, "Units · Avg price"), el("th", { class: "r" }, "Market price (1D)"), el("th", { class: "r" }, "Returns (%)"), el("th", { class: "r" }, "Current (Invested)"))),
+      el("tbody", {}, rows.map((r) => el("tr", {},
+        el("td", { class: "c-name" }, el("span", { class: "nm" }, r.symbol), r.role === "pick" ? el("span", { class: "tagpick" }, "Bot pick") : null, r.fund ? el("div", { class: "fn" }, r.fund) : null),
+        el("td", { class: "c-units" }, `${r.units} unit${r.units === 1 ? "" : "s"} · Avg ${inr(r.avg_price, 2)}`),
+        el("td", { class: "r c-ltp" }, `LTP ${inr(r.price, 2)}`, el("span", { class: "sub " + signCls(r.day_change) }, `1D ${money(r.day_change, true)} ${pctS(r.day_pct)}`)),
+        el("td", { class: "r c-ret " + signCls(r.gain) }, `${money(r.gain, true)} `, el("span", { class: "sub" }, pctS(r.gain_pct))),
+        el("td", { class: "r c-cur" }, el("b", {}, inr(r.value)), el("span", { class: "sub" }, `(${inr(r.invested)})`))))),
+      el("tfoot", {}, el("tr", {},
+        el("td", { class: "c-name" }, "Total"), el("td", { class: "c-units" }, ""),
+        el("td", { class: "r c-ltp " + signCls(s.day_change) }, `1D ${money(s.day_change, true)} ${pctS(s.day_change_pct)}`),
+        el("td", { class: "r c-ret " + signCls(s.gain) }, `${money(s.gain, true)} `, el("span", { class: "sub" }, pctS(s.gain_pct))),
+        el("td", { class: "r c-cur" }, inr(s.value), el("span", { class: "sub" }, `(${inr(s.invested)})`)))));
   }
 
   function renderChart(series) {
@@ -1300,6 +1373,7 @@ dialog footer { padding: 14px 22px; border-top: 1px solid var(--rule); display: 
     $("tab-trades").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   });
   $("toggleTable").addEventListener("click", (e) => { const t = $("chartTable"); t.hidden = !t.hidden; e.target.textContent = t.hidden ? "Show as table" : "Hide table"; e.target.setAttribute("aria-expanded", String(!t.hidden)); });
+  $("repSort").addEventListener("change", (e) => { repSort = e.target.value; if (DATA) renderReport(DATA); });
   $("toggleRank").addEventListener("click", () => { showAllRank = !showAllRank; $("toggleRank").setAttribute("aria-expanded", String(showAllRank)); renderRanking(DATA.ranking || [], DATA.picks); });
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (DATA) { renderChart(DATA.series || {}); if (DATA.model) renderModel(DATA.model); } }, 150); });
   refresh();

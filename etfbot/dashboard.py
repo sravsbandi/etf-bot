@@ -228,7 +228,13 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
     # --- holdings vs target
     core_q = {e.symbol: holdings.get(e.symbol, 0) - sat.get(e.symbol, 0) for e in cfg.etfs}
     total_val = sum(core_q[e.symbol] * price[e.symbol] for e in cfg.etfs) + sum(q * price.get(s, 0) for s, q in sat.items())
-    rows, invested, day_change = [], 0.0, 0.0
+    rows, invested, day_change, day_base = [], 0.0, 0.0, 0.0
+    # units bought on the latest price day count their 1-day return from the buy price, not yesterday's close
+    bought = {}
+    for t in read_trades(store.ledger_file):
+        if _filled(t) and t.get("side") == "BUY" and t.get("date") == prices_as_of:
+            bq, bv = bought.get(t["symbol"], (0, 0.0))
+            bought[t["symbol"]] = (bq + int(float(t["qty"] or 0)), bv + float(t["value"] or 0))
     entries = [(e.symbol, e.role, core_q[e.symbol], e.weight * (100 - sat_pct)) for e in cfg.etfs]
     entries += [(s, "pick", q, sat_pct / max(1, cfg.picker.top_n)) for s, q in sorted(sat.items())]
     for sym, role, q, tgt in entries:
@@ -236,11 +242,21 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
         val = q * p
         inv = q * avg.get(sym, 0.0)
         invested += inv
-        day_change += q * (p - prev.get(sym, p))
+        pc = prev.get(sym)
+        bq, bv = bought.get(sym, (0, 0.0))
+        nq = min(bq, q)
+        nv = bv * nq / bq if bq else 0.0
+        dchg = (q - nq) * (p - (pc or p)) + (nq * p - nv)
+        dbase = (q - nq) * (pc or p) + nv
+        day_change += dchg
+        day_base += dbase
         w = val / total_val * 100 if total_val else 0.0
         rows.append({"symbol": sym, "role": role, "units": q, "price": _r(p), "value": _r(val),
                      "avg_price": _r(avg.get(sym, 0.0)), "invested": _r(inv), "gain": _r(val - inv),
                      "gain_pct": _r((val / inv - 1) * 100) if inv else None,
+                     "prev_close": _r(pc), "day_change": _r(dchg),
+                     "day_pct": _r(dchg / dbase * 100) if dbase else None, "price_day_pct": _r((p / pc - 1) * 100) if pc else None,
+                     "fund": (snap.get("funds") or {}).get(sym),
                      "weight": _r(w), "target": _r(tgt), "drift": _r(w - tgt)})
 
     # --- per-ETF analysis
@@ -348,7 +364,7 @@ def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: 
         "summary": {"value": _r(total_val), "invested": _r(invested), "gain": _r(gain),
                     "gain_pct": _r(gain / invested * 100) if invested else None, "cash": _r(cash),
                     "total": _r(total_val + cash), "day_change": _r(day_change),
-                    "day_change_pct": _r(day_change / (total_val - day_change) * 100) if total_val - day_change else None,
+                    "day_change_pct": _r(day_change / day_base * 100) if day_base else None,
                     "starting_cash": _r(cfg.paper.starting_cash) if mode == "paper" else None,
                     "trades": len([r for r in trades if _filled(r)]), "total_bought": _r(buys)},
         "schedule": {"next_run": next_run(now).isoformat(timespec="minutes"), "next_sip": sip_date, "sip_status": sip_status,

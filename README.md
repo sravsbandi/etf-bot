@@ -94,7 +94,7 @@ and the page shows:
 
 - status (running or paused), next check, next SIP, and a run tape of recent and upcoming trading days
 - **ETFs the bot invests in**: each ETF by NSE symbol and full fund name, the index it tracks, how many rupees of each SIP it gets, what you hold, and its status this month (gets its share, paused by the trend filter, kept or due to be sold as a pick), plus the next picks it will buy
-- holdings value, money invested, gain, cash and today's move
+- a holdings report laid out like Groww's: current value, invested, total returns and 1-day returns, then each ETF with units, average price, market price, 1-day change, returns and current value (sortable). Units bought today count their 1-day return from the buy price.
 - a portfolio value chart, holdings vs target weights, and an ETF watch list (returns, 50/200-day averages, trend, dip trigger)
 - plain-language analysis, today's plan or the last run, trades and run history
 - the market situation (Risk-on, Neutral or Risk-off) with the reasons and today's scored headlines

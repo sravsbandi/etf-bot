@@ -378,6 +378,25 @@ class TestDashboard(PriceFiles):
         (self.dir / "STOP").write_text("")
         self.assertTrue(dashboard.write(cfg, out, now=datetime(2026, 12, 31, 16, 5, tzinfo=IST))["paused"])
 
+    def test_one_day_returns(self):
+        """Units held from before count from yesterday's close; units bought on the price day count from the buy price."""
+        from etfbot import dashboard
+        cfg = self.cfg()
+        days = [d for d in self.days if d >= date(2026, 11, 1)]
+        for d in days:
+            runner.run(cfg, today=d, now=datetime.combine(d, datetime.min.time(), IST).replace(hour=11), send_alert=False)
+        data = dashboard.write(cfg, self.dir / "docs" / "data" / "dashboard.json", now=datetime(2026, 12, 31, 16, 0, tzinfo=IST))
+        trades = [t for t in data["trades"] if t["side"] == "BUY" and t["date"] == data["prices_as_of"]]
+        for h in data["holdings"]:
+            if not h["units"]:
+                continue
+            bq = sum(int(t["qty"]) for t in trades if t["symbol"] == h["symbol"])
+            bv = sum(float(t["value"]) for t in trades if t["symbol"] == h["symbol"])
+            old = h["units"] - bq
+            expect = old * (h["price"] - h["prev_close"]) + (bq * h["price"] - bv)
+            self.assertAlmostEqual(h["day_change"], expect, delta=0.05 * max(1, h["units"]))
+        self.assertAlmostEqual(data["summary"]["day_change"], sum(h["day_change"] for h in data["holdings"]), delta=1)
+
     def test_next_dates(self):
         from etfbot import dashboard
         cfg = self.cfg()
