@@ -70,6 +70,26 @@ machines and saves `state/` back into the repository.
 - **Real orders never run on GitHub.** Groww keys must not be stored here, and GitHub's machines have no fixed IP.
   For live trading, use your own server (Steps 3-6).
 
+## The dashboard
+
+`docs/index.html` is a dashboard page, published free with GitHub Pages at
+`https://<your-github-name>.github.io/etf-bot/`. After each run the bot writes `docs/data/dashboard.json`,
+and the page shows:
+
+- status (running or paused), next check, next SIP, and a run tape of recent and upcoming trading days
+- holdings value, money invested, gain, cash and today's move
+- a portfolio value chart, holdings vs target weights, and an ETF watch list (returns, 50/200-day averages, trend, dip trigger)
+- plain-language analysis, today's plan or the last run, trades and run history
+
+**Buttons:** Run today's check, Preview today's plan (shows what it would buy, trades nothing), Pause/Resume,
+Settings (SIP, ETFs and weights, rules, limits), Refresh and Download trades.
+
+The buttons need a GitHub fine-grained access key (Connect GitHub on the page explains the steps:
+only this repository, with Actions and Contents set to Read and write). The key is stored only in your browser.
+Without it, the page still shows everything, and the buttons point you to the matching GitHub page.
+
+To switch the page on: repository **Settings → Pages → Build and deployment: Deploy from a branch → main, /docs → Save**.
+
 ## Step 3: Groww API access (you do this; never share the keys)
 
 1. On the **Groww API website** (not the app), choose the **Free Trial** plan (₹0). The bot works with it, because prices come from Yahoo.

@@ -2,6 +2,7 @@
 
   run           daily run (paper by default; add --live for real orders)
   status        holdings, weights and gain (paper by default; --live for your Groww account)
+  dashboard     write docs/data/dashboard.json for the dashboard page
   check-login   live, read-only: log in to Groww and show cash + holdings count
   test-order    live: place ONE small limit buy you confirm by typing YES
 """
@@ -29,6 +30,11 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("status", help="show portfolio")
     s.add_argument("--live", action="store_true")
+
+    dsh = sub.add_parser("dashboard", help="write the data file the dashboard page reads")
+    dsh.add_argument("--live", action="store_true")
+    dsh.add_argument("--out", default="docs/data/dashboard.json")
+    dsh.add_argument("--preview", help="text file with a --dry-run output to show as today's plan")
 
     sub.add_parser("check-login", help="test the Groww login (read-only)")
 
@@ -61,6 +67,15 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             print(f"Could not show status: {exc}")
             return 1
+        return 0
+
+    if a.cmd == "dashboard":
+        from pathlib import Path as _P
+        from . import dashboard
+        out = _P(a.out) if _P(a.out).is_absolute() else cfg.base_dir / a.out
+        preview = _P(a.preview).read_text(encoding="utf-8") if a.preview else None
+        data = dashboard.write(cfg, out, mode="live" if a.live else "paper", preview_text=preview)
+        print(f"Dashboard data written to {out}" + (f" (price problem: {data['price_error']})" if data.get("price_error") else ""))
         return 0
 
     from .broker import GrowwBroker

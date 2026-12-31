@@ -349,3 +349,40 @@ class TestLiveGuards(PriceFiles):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDashboard(PriceFiles):
+    def test_dashboard_data(self):
+        import json
+        from etfbot import dashboard
+        cfg = self.cfg()
+        for d in [d for d in self.days if d >= date(2026, 11, 1)]:
+            runner.run(cfg, today=d, now=datetime.combine(d, datetime.min.time(), IST).replace(hour=11), send_alert=False)
+        out = self.dir / "docs" / "data" / "dashboard.json"
+        data = dashboard.write(cfg, out, now=datetime(2026, 12, 31, 16, 0, tzinfo=IST), preview_text="ETF bot · PAPER · DRY RUN")
+        saved = json.loads(out.read_text())
+        self.assertEqual(saved["summary"]["value"], data["summary"]["value"])
+        s = data["summary"]
+        self.assertAlmostEqual(s["total"], s["value"] + s["cash"], places=0)
+        self.assertEqual(len(data["holdings"]), 4)
+        self.assertAlmostEqual(sum(h["weight"] for h in data["holdings"]), 100, places=0)
+        self.assertEqual(data["schedule"]["next_sip"], "2027-01-05")
+        self.assertEqual(data["schedule"]["next_run"][:10], "2027-01-01")
+        self.assertTrue(data["series"]["dates"])
+        self.assertAlmostEqual(data["series"]["value"][-1], s["value"], delta=1)
+        self.assertTrue(all(a["trend"] in ("Uptrend", "Downtrend", "n/a") for a in data["analysis"]))
+        self.assertTrue(data["insights"])
+        self.assertTrue(data["runs"] and data["trades"])
+        self.assertEqual(data["preview"]["text"], "ETF bot · PAPER · DRY RUN")
+        self.assertFalse(data["paused"])
+        (self.dir / "STOP").write_text("")
+        self.assertTrue(dashboard.write(cfg, out, now=datetime(2026, 12, 31, 16, 5, tzinfo=IST))["paused"])
+
+    def test_next_dates(self):
+        from etfbot import dashboard
+        cfg = self.cfg()
+        self.assertEqual(dashboard.next_sip(cfg, date(2027, 1, 2), None)[0], "2027-01-05")
+        self.assertEqual(dashboard.next_sip(cfg, date(2027, 1, 7), None), ("2027-01-07", "Due at the next run"))
+        self.assertEqual(dashboard.next_sip(cfg, date(2027, 1, 7), "2027-01")[0], "2027-02-05")
+        self.assertEqual(dashboard.next_run(datetime(2027, 1, 1, 9, 0, tzinfo=IST)).date(), date(2027, 1, 1))
+        self.assertEqual(dashboard.next_run(datetime(2027, 1, 1, 11, 0, tzinfo=IST)).date(), date(2027, 1, 4))

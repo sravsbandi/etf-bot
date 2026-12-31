@@ -1,0 +1,283 @@
+"""Builds docs/data/dashboard.json: everything the dashboard page shows (metrics, holdings, analysis, history)."""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import re
+from dataclasses import asdict
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+from .config import Config
+from .data import PriceError, make_source
+from .state import Store
+from .strategy import CASH, allocate, sma
+
+RUN_TIME = time(10, 30)
+
+
+def _r(x, n=2):
+    return None if x is None else round(float(x), n)
+
+
+def _ret(c: pd.Series, days: int):
+    if len(c) <= days:
+        return None
+    return (c.iloc[-1] / c.iloc[-1 - days] - 1) * 100
+
+
+def _next_weekday(d: date) -> date:
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+def next_run(now: datetime) -> datetime:
+    d = now.date()
+    if d.weekday() >= 5 or now.time() >= RUN_TIME:
+        d += timedelta(days=1)
+    d = _next_weekday(d)
+    return datetime.combine(d, RUN_TIME, tzinfo=now.tzinfo)
+
+
+def next_sip(cfg: Config, today: date, last_sip_month: str | None) -> tuple[str | None, str]:
+    if not cfg.sip.enabled:
+        return None, "SIP is switched off"
+    month = today.strftime("%Y-%m")
+    if last_sip_month == month:
+        y, m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+        d = _next_weekday(date(y, m, cfg.sip.day_of_month))
+        return d.isoformat(), f"Done for {today:%b %Y}"
+    if today.day < cfg.sip.day_of_month:
+        d = _next_weekday(date(today.year, today.month, cfg.sip.day_of_month))
+        return d.isoformat(), f"Due on {d:%d %b}"
+    return _next_weekday(today).isoformat(), "Due at the next run"
+
+
+def read_trades(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def read_runs(path: Path, limit: int = 30) -> list[dict]:
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8")
+    parts = re.split(r"^--- (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) ---$", text, flags=re.M)
+    runs = []
+    for i in range(1, len(parts) - 1, 2):
+        body = parts[i + 1].strip()
+        runs.append({"time": parts[i], "text": body,
+                     "orders": body.count("✅"), "failed": body.count("❌"),
+                     "mode": "live" if "· LIVE" in body else "paper", "dry_run": "DRY RUN" in body})
+    return runs[-limit:][::-1]
+
+
+def _filled(row: dict) -> bool:
+    st = str(row.get("status", "")).upper()
+    return not st.startswith("UPDATE") and not any(x in st for x in ("REJECT", "FAIL", "CANCEL", "ERROR"))
+
+
+def value_series(trades: list[dict], closes: dict[str, pd.Series], start_cash: float, cost_pct: float) -> dict:
+    rows = [t for t in trades if _filled(t)]
+    if not rows:
+        return {"dates": [], "value": [], "invested": [], "total": []}
+    first = min(date.fromisoformat(t["date"]) for t in rows)
+    all_dates = sorted({d for c in closes.values() for d in c.index if d >= first})
+    frame = pd.DataFrame(closes).reindex(all_dates).ffill()
+    qty: dict[str, int] = {}
+    invested = 0.0
+    cash = start_cash
+    by_date: dict[date, list[dict]] = {}
+    for t in rows:
+        by_date.setdefault(date.fromisoformat(t["date"]), []).append(t)
+    out = {"dates": [], "value": [], "invested": [], "total": []}
+    for d in all_dates:
+        for t in by_date.get(d, []):
+            q, v = int(float(t["qty"])), float(t["value"])
+            cost = v * cost_pct / 100
+            if t["side"] == "BUY":
+                qty[t["symbol"]] = qty.get(t["symbol"], 0) + q
+                invested += v
+                cash -= v + cost
+            else:
+                qty[t["symbol"]] = qty.get(t["symbol"], 0) - q
+                invested -= v
+                cash += v - cost
+        val = sum(q * float(frame.at[d, s]) for s, q in qty.items() if s in frame.columns and pd.notna(frame.at[d, s]))
+        out["dates"].append(d.isoformat())
+        out["value"].append(round(val, 2))
+        out["invested"].append(round(invested, 2))
+        out["total"].append(round(val + cash, 2))
+    return out
+
+
+def settings_snapshot(cfg: Config) -> dict:
+    d = {k: asdict(getattr(cfg, k)) for k in ("sip", "trend_filter", "dip_topup", "rebalance", "risk", "paper", "alerts")}
+    d["etfs"] = [asdict(e) for e in cfg.etfs]
+    d["live_trading_enabled"] = cfg.live_trading_enabled
+    d["price_source"] = cfg.price_source
+    return d
+
+
+def build(cfg: Config, mode: str, now: datetime, holdings: dict[str, int], avg: dict[str, float], cash: float,
+          closes: dict[str, pd.Series], preview_text: str | None = None) -> dict:
+    store = Store(cfg.state_path, mode)
+    state = store.load()
+    today = now.date()
+    price = {s: float(c.iloc[-1]) for s, c in closes.items() if len(c)}
+    prev = {s: float(c.iloc[-2]) for s, c in closes.items() if len(c) >= 2}
+    prices_as_of = max(c.index[-1] for c in closes.values() if len(c)).isoformat()
+
+    # --- holdings vs target
+    total_val = sum(holdings.get(e.symbol, 0) * price[e.symbol] for e in cfg.etfs)
+    rows, invested, day_change = [], 0.0, 0.0
+    for e in cfg.etfs:
+        q = holdings.get(e.symbol, 0)
+        p = price[e.symbol]
+        val = q * p
+        inv = q * avg.get(e.symbol, 0.0)
+        invested += inv
+        day_change += q * (p - prev.get(e.symbol, p))
+        w = val / total_val * 100 if total_val else 0.0
+        rows.append({"symbol": e.symbol, "role": e.role, "units": q, "price": _r(p), "value": _r(val),
+                     "avg_price": _r(avg.get(e.symbol, 0.0)), "invested": _r(inv), "gain": _r(val - inv),
+                     "gain_pct": _r((val / inv - 1) * 100) if inv else None,
+                     "weight": _r(w), "target": _r(e.weight * 100), "drift": _r(w - e.weight * 100)})
+
+    # --- per-ETF analysis
+    t, d = cfg.trend_filter, cfg.dip_topup
+    analysis = []
+    for e in cfg.etfs:
+        c = closes[e.symbol]
+        p = price[e.symbol]
+        ms, ml = sma(c, d.ma_days), sma(c, t.ma_days)
+        vs_s = (p / ms - 1) * 100 if ms else None
+        vs_l = (p / ml - 1) * 100 if ml else None
+        trend = "n/a" if ml is None else ("Uptrend" if p >= ml else "Downtrend")
+        dip_price = ms * (1 - d.dip_pct / 100) if ms else None
+        to_dip = (p / dip_price - 1) * 100 if dip_price else None
+        if e.role != "equity":
+            signal = "Rules for equity ETFs don't apply" if e.role == "gold" else "Receives money the trend filter holds back"
+        elif ml is None:
+            signal = "Not enough history yet for the trend filter"
+        elif t.enabled and p < ml:
+            signal = "Below long average: no new SIP money this month"
+        elif d.enabled and to_dip is not None and to_dip <= 0:
+            signal = "Dip trigger hit: eligible for a top-up"
+        elif d.enabled and to_dip is not None:
+            signal = f"{to_dip:.1f}% above the dip trigger"
+        else:
+            signal = "In an uptrend"
+        analysis.append({"symbol": e.symbol, "role": e.role, "price": _r(p),
+                         "day_pct": _r((p / prev[e.symbol] - 1) * 100) if e.symbol in prev else None,
+                         "ret_1m": _r(_ret(c, 21)), "ret_3m": _r(_ret(c, 63)), "ret_1y": _r(_ret(c, 252)),
+                         "ma_short": _r(ms), "ma_long": _r(ml), "vs_short_pct": _r(vs_s), "vs_long_pct": _r(vs_l),
+                         "trend": trend, "dip_trigger_price": _r(dip_price), "to_dip_pct": _r(to_dip), "signal": signal,
+                         "spark": [_r(x) for x in c.iloc[-120:].tolist()],
+                         "spark_dates": [x.isoformat() for x in c.index[-120:]]})
+
+    trades = read_trades(store.ledger_file)
+    series = value_series(trades, closes, float(cfg.paper.starting_cash), cfg.paper.cost_pct) if mode == "paper" else {"dates": [], "value": [], "invested": [], "total": []}
+    runs = read_runs(store.log_file)
+    sip_date, sip_status = next_sip(cfg, today, state.last_sip_month)
+    gain = total_val - invested
+
+    # --- plain-language insights
+    insights = []
+    if total_val:
+        insights.append(f"Your ETF holdings are worth ₹{total_val:,.0f}, {'up' if gain >= 0 else 'down'} ₹{abs(gain):,.0f} "
+                        f"({gain / invested * 100:+.2f}%) on ₹{invested:,.0f} invested." if invested else f"Your ETF holdings are worth ₹{total_val:,.0f}.")
+        over = max(rows, key=lambda r: r["drift"] or 0)
+        under = min(rows, key=lambda r: r["drift"] or 0)
+        if abs(over["drift"] or 0) >= 1:
+            insights.append(f"Most overweight: {over['symbol']} ({over['weight']:.1f}% vs target {over['target']:.0f}%). "
+                            f"Most underweight: {under['symbol']} ({under['weight']:.1f}% vs {under['target']:.0f}%).")
+    else:
+        insights.append("No holdings yet: the first SIP will build the portfolio.")
+    if cfg.sip.enabled and sip_date:
+        vals = {r["symbol"]: r["value"] for r in rows}
+        down = {a["symbol"] for a in analysis if a["role"] == "equity" and a["trend"] == "Downtrend" and t.enabled}
+        eff = {e.symbol: (0.0 if e.symbol in down else e.weight) for e in cfg.etfs}
+        moved = sum(e.weight for e in cfg.etfs if e.symbol in down)
+        safe = [e for e in cfg.etfs if e.role == "safe" and e.weight > 0]
+        if moved:
+            if safe:
+                ssum = sum(e.weight for e in safe)
+                for e in safe:
+                    eff[e.symbol] += moved * e.weight / ssum
+            else:
+                eff[CASH] = moved
+        alloc = allocate(cfg.sip.amount, {**vals, CASH: 0.0}, eff)
+        top = sorted(((s, a) for s, a in alloc.items() if s != CASH), key=lambda x: -x[1])[:2]
+        if top:
+            txt = " and ".join(f"{s} (≈₹{a:,.0f})" for s, a in top)
+            insights.append(f"Next SIP of ₹{cfg.sip.amount:,.0f} on {date.fromisoformat(sip_date).day} {date.fromisoformat(sip_date):%b}: at today's prices most of it would go to {txt}.")
+    downs = [a["symbol"] for a in analysis if a["trend"] == "Downtrend" and a["role"] == "equity"]
+    if downs and t.enabled:
+        insights.append(f"Below their {t.ma_days}-day average: {', '.join(downs)}. The trend filter sends their SIP share to the safe ETF.")
+    eq = [a for a in analysis if a["role"] == "equity" and a["to_dip_pct"] is not None and a["trend"] != "Downtrend"]
+    if d.enabled and eq:
+        near = min(eq, key=lambda a: a["to_dip_pct"])
+        if near["to_dip_pct"] <= 0:
+            insights.append(f"{near['symbol']} has hit its dip trigger (₹{near['dip_trigger_price']:,.2f}): a ₹{d.amount:,.0f} top-up is possible at the next run.")
+        else:
+            insights.append(f"Closest to a dip top-up: {near['symbol']}, which would need to fall {near['to_dip_pct']:.1f}% to ₹{near['dip_trigger_price']:,.2f}.")
+    best = max((a for a in analysis if a["ret_3m"] is not None), key=lambda a: a["ret_3m"], default=None)
+    worst = min((a for a in analysis if a["ret_3m"] is not None), key=lambda a: a["ret_3m"], default=None)
+    if best and worst and best is not worst:
+        insights.append(f"Last 3 months: best {best['symbol']} ({best['ret_3m']:+.1f}%), weakest {worst['symbol']} ({worst['ret_3m']:+.1f}%).")
+
+    buys = sum(float(r["value"]) for r in trades if _filled(r) and r["side"] == "BUY")
+    return {
+        "generated_at": now.isoformat(timespec="minutes"),
+        "mode": mode,
+        "paused": (cfg.base_dir / "STOP").exists(),
+        "prices_as_of": prices_as_of,
+        "summary": {"value": _r(total_val), "invested": _r(invested), "gain": _r(gain),
+                    "gain_pct": _r(gain / invested * 100) if invested else None, "cash": _r(cash),
+                    "total": _r(total_val + cash), "day_change": _r(day_change),
+                    "day_change_pct": _r(day_change / (total_val - day_change) * 100) if total_val - day_change else None,
+                    "starting_cash": _r(cfg.paper.starting_cash) if mode == "paper" else None,
+                    "trades": len([r for r in trades if _filled(r)]), "total_bought": _r(buys)},
+        "schedule": {"next_run": next_run(now).isoformat(timespec="minutes"), "next_sip": sip_date, "sip_status": sip_status,
+                     "last_run": state.last_run_date, "last_sip_month": state.last_sip_month,
+                     "dip_count_this_month": state.dip_count if state.dip_month == today.strftime("%Y-%m") else 0},
+        "holdings": rows,
+        "analysis": analysis,
+        "series": series,
+        "trades": trades[-300:][::-1],
+        "runs": runs,
+        "preview": {"time": now.isoformat(timespec="minutes"), "text": preview_text} if preview_text else None,
+        "insights": insights,
+        "settings": settings_snapshot(cfg),
+        "price_error": None,
+    }
+
+
+def write(cfg: Config, out: Path, mode: str = "paper", now: datetime | None = None, preview_text: str | None = None,
+          source=None, broker=None) -> dict:
+    from .broker import GrowwBroker, PaperBroker
+    from .runner import now_ist
+
+    now = now or now_ist()
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        closes = (source or make_source(cfg)).closes(now.date())
+        if broker is None:
+            broker = GrowwBroker() if mode == "live" else PaperBroker(cfg, Store(cfg.state_path, mode).load())
+        data = build(cfg, mode, now, broker.holdings(), broker.avg_prices(), broker.cash(), closes, preview_text)
+    except PriceError as exc:
+        data = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+        data.update({"generated_at": now.isoformat(timespec="minutes"), "price_error": str(exc),
+                     "paused": (cfg.base_dir / "STOP").exists(), "settings": settings_snapshot(cfg)})
+    tmp = out.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, out)
+    return data

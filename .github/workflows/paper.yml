@@ -1,15 +1,21 @@
-# Runs the bot in PAPER mode (pretend money) every weekday at 10:30 IST and saves the results
-# back into this repository. It never places real orders: there are no Groww keys here, and
-# GitHub's machines have no fixed IP, so Groww would refuse orders from them anyway.
+# Runs the bot in PAPER mode (pretend money) every weekday at 10:30 IST, refreshes the dashboard data
+# and saves the results back into this repository. It never places real orders: there are no Groww keys
+# here, and GitHub's machines have no fixed IP, so Groww would refuse orders from them anyway.
 name: ETF bot (paper)
 
 on:
   schedule:
-    - cron: "0 5 * * 1-5"   # 05:00 UTC = 10:30 IST, Monday-Friday (GitHub may start it a few minutes late)
-  workflow_dispatch: {}      # lets you run it by hand from the Actions tab
+    - cron: "0 5 * * 1-5"   # 05:00 UTC = 10:30 IST, Monday-Friday (GitHub may start it late)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "run = today's paper check; preview = show today's plan without trading"
+        type: choice
+        options: [run, preview]
+        default: run
 
 permissions:
-  contents: write            # needed to save state/ back into the repository
+  contents: write            # needed to save state/ and docs/data/ back into the repository
 
 concurrency:
   group: etf-bot-paper
@@ -31,11 +37,13 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Paper run
+        if: ${{ github.event_name == 'schedule' || inputs.mode != 'preview' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           run_out="$(python -m etfbot run)"
+          python -m etfbot dashboard || echo "Dashboard data not updated (see error above)"
           status_out="$(python -m etfbot status || true)"
           echo "$run_out"; echo; echo "$status_out"
           {
@@ -43,14 +51,22 @@ jobs:
             echo '### Paper portfolio'; echo '```'; echo "$status_out"; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Preview today's plan (no trades)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'preview' }}
+        run: |
+          python -m etfbot run --dry-run > preview.txt
+          python -m etfbot dashboard --preview preview.txt
+          { echo '### Preview (nothing traded)'; echo '```'; cat preview.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Save results
         run: |
           git config user.name "etf-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/
+          git add state/ docs/data/
           if git diff --cached --quiet; then
             echo "Nothing new to save."
           else
-            git commit -m "Paper run $(TZ=Asia/Kolkata date +%F)"
+            git commit -m "Paper ${{ inputs.mode || 'run' }} $(TZ=Asia/Kolkata date +%F)"
+            git pull --rebase origin main
             git push
           fi
