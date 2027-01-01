@@ -1,5 +1,5 @@
 {
-  "last_run_date": "2026-12-31",
+  "last_run_date": "2027-01-01",
   "last_sip_month": "2026-12",
   "dip_month": null,
   "dip_count": 0,
@@ -23,5 +23,15 @@
       "qty": 1,
       "avg": 1003.0
     }
-  }
+  },
+  "satellite_holdings": {},
+  "satellite_cash": 0.0,
+  "satellite_started": false,
+  "last_rotation_month": null,
+  "redeploy": {},
+  "extra_sip": 0.0,
+  "carry": [],
+  "ltcg_used": {},
+  "charges_paid": 0.0,
+  "tax_est": 0.0
 }
